@@ -1,0 +1,15 @@
+{
+    "hsv": [
+        12,
+        90,
+        135,
+        23,
+        255,
+        255
+    ],
+    "kernel": 5,
+    "iterations": 1,
+    "blur": true,
+    "clahe": true,
+    "display_blur": true
+}
