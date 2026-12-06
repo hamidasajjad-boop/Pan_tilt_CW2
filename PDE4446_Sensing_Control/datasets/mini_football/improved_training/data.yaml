@@ -1,0 +1,6 @@
+path: 'C:/Users/C2-Digital/Desktop/MSC Robotics/Sensing and Control/PDE446CW2/PDE4446_Sensing_Control/datasets/mini_football/improved_training'
+train: images/train
+val: images/val
+nc: 1
+names:
+  0: mini_football

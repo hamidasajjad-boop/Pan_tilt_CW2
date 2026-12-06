@@ -1,387 +1,986 @@
 
 """
-PDE4446 - Automatic Pan-Tilt Ball Tracking
+PDE4446 - Automatic Football Pan-Tilt Tracking
 
-Uses the LAB orange-ball calibration from:
-testing/calibrate_hsv.py
+Custom YOLO11 + Kalman Filter + Arduino
 
-Camera: Logitech, index 1
-Arduino: COM5
-Baud: 115200 (coursework specification)
+Modes:
+    Simulation (default): no Arduino required
+    Hardware: Arduino pan-tilt control
+
+Arduino protocol:
+    pan tilt\\n
+    Values: -1.0 to +1.0
+    Baud: 115200
+    Expected response: OK
 
 Controls:
-A = Enable / pause automatic tracking
-X = Stop sending commands
-F = Reverse pan direction
-V = Reverse tilt direction
-B = Toggle background blur
-Q = Quit
+    A = Enable / pause tracking
+    X = Stop tracking
+    F = Reverse pan direction (pauses tracking)
+    V = Reverse tilt direction (pauses tracking)
+    R = Reset simulated positions (simulation only)
+    Q = Quit
 
-Start with the ball visible and the rig clear of obstructions.
+Start:
+    python main.py
+
+Hardware:
+    python main.py --hardware --port COM5
 """
 
 import argparse
+import math
 import time
+from pathlib import Path
 
 import cv2
 import numpy as np
-import serial
+from ultralytics import YOLO
 
-from testing.calibrate_hsv import load_preset, process_frame
 
+# ==========================================
+# 1. PROJECT CONFIGURATION
+# ==========================================
+
+ROOT = Path(__file__).resolve().parent.parent
+
+MODEL_PATH = (
+    ROOT
+    / "models"
+    / "football_training"
+    / "improved_model"
+    / "weights"
+    / "best.pt"
+)
 
 CAMERA_INDEX = 1
 SERIAL_PORT = "COM5"
 BAUD_RATE = 115200
 
-# Initial conservative settings.
+# Working camera settings
+CAMERA_WIDTH = 640
+CAMERA_HEIGHT = 480
+
+# Working YOLO settings
+CONFIDENCE = 0.25
+IMAGE_SIZE = 416
+
+# Working Kalman settings
+MAX_LOST_SECONDS = 0.25
+MAX_ASSOCIATION_DISTANCE = 130
+MAX_FILTER_ERROR = 50
+
+# Original conservative pan-tilt settings
 KP_PAN = 0.16
 KP_TILT = 0.16
-DEAD_ZONE = 0.06
-SMOOTHING = 0.35
 
-# Maximum change in normalized servo position per command.
+DEAD_ZONE = 0.06
+
 MAX_STEP = 0.025
 
-# Initial working region; expand only after testing.
 PAN_LIMIT = 0.40
 TILT_LIMIT = 0.40
 
 COMMAND_INTERVAL = 0.12
 ACK_TIMEOUT = 0.30
 
-# Signs require verification on the physical rig.
 PAN_SIGN = 1
 TILT_SIGN = 1
 
-WINDOW = "PDE4446 - Automatic Tracking"
-MASK_WINDOW = "Tracking Mask"
+WINDOW = "PDE4446 - Football Auto Tracking"
 
+
+# ==========================================
+# 2. HELPER FUNCTIONS
+# ==========================================
 
 def clamp(value, low, high):
     return max(low, min(high, value))
 
 
-def blur_background(frame, contour):
-    """Blur only the displayed background."""
-    background = cv2.GaussianBlur(
-        frame, (0, 0), sigmaX=16
+def draw_box(frame, cx, cy, w, h, color, label):
+    height, width = frame.shape[:2]
+
+    x1 = max(0, int(cx - w / 2))
+    y1 = max(0, int(cy - h / 2))
+
+    x2 = min(width - 1, int(cx + w / 2))
+    y2 = min(height - 1, int(cy + h / 2))
+
+    cv2.rectangle(
+        frame,
+        (x1, y1),
+        (x2, y2),
+        color,
+        2
     )
 
-    mask = np.zeros(frame.shape[:2], dtype=np.uint8)
-
-    cv2.drawContours(
-        mask, [contour], -1, 255, cv2.FILLED
+    cv2.putText(
+        frame,
+        label,
+        (x1, max(20, y1 - 10)),
+        cv2.FONT_HERSHEY_SIMPLEX,
+        0.55,
+        color,
+        2
     )
 
-    mask = cv2.GaussianBlur(mask, (9, 9), 0)
-    alpha = mask.astype(np.float32)[:, :, None] / 255.0
 
-    result = (
-        frame.astype(np.float32) * alpha
-        + background.astype(np.float32) * (1.0 - alpha)
-    )
-
-    return np.clip(result, 0, 255).astype(np.uint8)
-
+# ==========================================
+# 3. PAN-TILT RIG
+# ==========================================
 
 class PanTiltRig:
-    def __init__(self, port, baud):
+
+    def __init__(self, simulation=True,
+                 port=SERIAL_PORT,
+                 baud=BAUD_RATE):
+
+        self.simulation = simulation
+        self.connection = None
+
+        # Assumes physical rig starts at 0,0.
+        # Verify this before enabling hardware.
+        self.pan = 0.0
+        self.tilt = 0.0
+
+        self.ready = True
+
+        if simulation:
+            print("SIMULATION MODE")
+            print("No Arduino connection required.")
+            return
+
+        import serial
+
         self.connection = serial.Serial(
             port=port,
             baudrate=baud,
             timeout=0.08,
-            write_timeout=0.3,
+            write_timeout=0.3
         )
 
-        # Allow Arduino to restart when USB serial connects.
         time.sleep(2)
+
         self.connection.reset_input_buffer()
 
-        self.pan = 0.0
-        self.tilt = 0.0
-        self.ready = True
-
-        print(f"Serial connected: {port} at {baud} baud")
-        print("Position reference starts at 0.0, 0.0.")
+        print(f"Arduino connected: {port}")
+        print(f"Baud rate: {baud}")
+        print("Tracking starts PAUSED.")
 
     def send(self, pan, tilt):
+
         if not self.ready:
             return False
 
-        pan = clamp(pan, -PAN_LIMIT, PAN_LIMIT)
-        tilt = clamp(tilt, -TILT_LIMIT, TILT_LIMIT)
+        pan = clamp(
+            pan, -PAN_LIMIT, PAN_LIMIT
+        )
+
+        tilt = clamp(
+            tilt, -TILT_LIMIT, TILT_LIMIT
+        )
 
         command = f"{pan:.4f} {tilt:.4f}\n"
 
+        if self.simulation:
+
+            self.pan = pan
+            self.tilt = tilt
+
+            print(
+                f"SIM -> Pan: {pan:+.3f} "
+                f"Tilt: {tilt:+.3f}"
+            )
+
+            return True
+
         try:
-            self.connection.write(command.encode("ascii"))
+
+            self.connection.write(
+                command.encode("ascii")
+            )
+
             self.connection.flush()
 
-            deadline = time.monotonic() + ACK_TIMEOUT
+            deadline = (
+                time.monotonic()
+                + ACK_TIMEOUT
+            )
 
             while time.monotonic() < deadline:
-                response = self.connection.readline().decode(
-                    "ascii", errors="replace"
-                ).strip()
+
+                response = (
+                    self.connection.readline()
+                    .decode(
+                        "ascii",
+                        errors="replace"
+                    )
+                    .strip()
+                )
 
                 if response == "OK":
+
                     self.pan = pan
                     self.tilt = tilt
+
                     return True
 
                 if response:
-                    print("Arduino response:", response)
+                    print(
+                        "Arduino response:",
+                        response
+                    )
 
-            print("No OK acknowledgement. Tracking disabled.")
+            print(
+                "No Arduino OK acknowledgement. "
+                "Tracking disabled."
+            )
+
             self.ready = False
             return False
 
-        except (serial.SerialException, OSError) as error:
-            print("Serial communication error:", error)
+        except Exception as error:
+
+            print(
+                "Arduino communication error:",
+                error
+            )
+
             self.ready = False
             return False
 
     def close(self):
-        if self.connection.is_open:
-            self.connection.close()
 
+        if self.connection is not None:
+
+            if self.connection.is_open:
+                self.connection.close()
+
+
+# ==========================================
+# 4. KALMAN FILTER
+# ==========================================
+
+def create_kalman():
+
+    kalman = cv2.KalmanFilter(4, 2)
+
+    kalman.measurementMatrix = np.array(
+        [
+            [1, 0, 0, 0],
+            [0, 1, 0, 0]
+        ],
+        dtype=np.float32
+    )
+
+    kalman.processNoiseCov = (
+        np.eye(4, dtype=np.float32)
+        * 0.03
+    )
+
+    kalman.measurementNoiseCov = (
+        np.eye(2, dtype=np.float32)
+        * 10
+    )
+
+    kalman.errorCovPost = (
+        np.eye(4, dtype=np.float32)
+        * 100
+    )
+
+    return kalman
+
+
+# ==========================================
+# 5. MAIN TRACKING PROGRAM
+# ==========================================
 
 def main():
+
     parser = argparse.ArgumentParser()
-    parser.add_argument("--camera", type=int, default=CAMERA_INDEX)
-    parser.add_argument("--port", default=SERIAL_PORT)
-    parser.add_argument("--baud", type=int, default=BAUD_RATE)
-    parser.add_argument("--profile", default="lab")
+
+    parser.add_argument(
+        "--hardware",
+        action="store_true",
+        help="Enable real Arduino control"
+    )
+
+    parser.add_argument(
+        "--camera",
+        type=int,
+        default=CAMERA_INDEX
+    )
+
+    parser.add_argument(
+        "--port",
+        default=SERIAL_PORT
+    )
+
+    parser.add_argument(
+        "--baud",
+        type=int,
+        default=BAUD_RATE
+    )
+
     args = parser.parse_args()
 
-    settings = load_preset(args.profile)
+    simulation = not args.hardware
 
-    camera = cv2.VideoCapture(args.camera, cv2.CAP_MSMF)
+    # --------------------------------------
+    # LOAD FOOTBALL MODEL
+    # --------------------------------------
+
+    if not MODEL_PATH.exists():
+        raise FileNotFoundError(
+            f"Model not found: {MODEL_PATH}"
+        )
+
+    print("Loading custom football model...")
+
+    model = YOLO(str(MODEL_PATH))
+
+    print("Football model loaded.")
+
+    # --------------------------------------
+    # CAMERA SETUP
+    # --------------------------------------
+
+    camera = cv2.VideoCapture(
+        args.camera,
+        cv2.CAP_DSHOW
+    )
+
+    camera.set(
+        cv2.CAP_PROP_FOURCC,
+        cv2.VideoWriter_fourcc(*"MJPG")
+    )
+
+    camera.set(
+        cv2.CAP_PROP_FRAME_WIDTH,
+        CAMERA_WIDTH
+    )
+
+    camera.set(
+        cv2.CAP_PROP_FRAME_HEIGHT,
+        CAMERA_HEIGHT
+    )
+
+    camera.set(
+        cv2.CAP_PROP_BUFFERSIZE,
+        1
+    )
+
     if not camera.isOpened():
-        print("ERROR: Could not open camera.")
+
         camera.release()
-        return
+
+        raise RuntimeError(
+            "Camera could not be opened."
+        )
+
+    time.sleep(1)
 
     rig = None
-    tracking_enabled = False
-    blur_enabled = True
-
-    pan_sign = PAN_SIGN
-    tilt_sign = TILT_SIGN
-
-    filtered_x = None
-    filtered_y = None
-    last_command_time = 0.0
-    missed_frames = 0
 
     try:
-        rig = PanTiltRig(args.port, args.baud)
 
-        print("Automatic tracking starts PAUSED.")
-        print("A = Toggle tracking")
+        rig = PanTiltRig(
+            simulation=simulation,
+            port=args.port,
+            baud=args.baud
+        )
+
+        # ----------------------------------
+        # TRACKING STATE
+        # ----------------------------------
+
+        kalman = create_kalman()
+
+        initialized = False
+
+        last_detection_time = 0.0
+
+        box_size = None
+
+        tracking_enabled = False
+
+        pan_sign = PAN_SIGN
+        tilt_sign = TILT_SIGN
+
+        previous_time = time.perf_counter()
+        last_command_time = time.monotonic()
+
+        fps = 0.0
+
+        print()
+        print("Football auto tracking ready.")
+        print("GREEN = YOLO")
+        print("BLUE = Kalman")
+        print("YELLOW = Prediction")
+        print()
+        print("A = Enable / pause tracking")
         print("X = Stop tracking")
         print("F = Reverse pan direction")
         print("V = Reverse tilt direction")
-        print("B = Background blur")
+        print("R = Reset simulation")
         print("Q = Quit")
+        print()
+
+        # ==================================
+        # MAIN LOOP
+        # ==================================
 
         while True:
+
             success, frame = camera.read()
 
             if not success:
-                print("Camera frame unavailable. Stopping.")
-                tracking_enabled = False
+                print(
+                    "Camera frame unavailable."
+                )
                 break
 
             height, width = frame.shape[:2]
-            centre_x = width // 2
-            centre_y = height // 2
 
-            # Detect on the original unmodified frame.
-            detection, mask = process_frame(frame, settings)
+            center_x = width / 2
+            center_y = height / 2
 
-            display = frame.copy()
-            status = "TARGET LOST"
-            raw_dx = 0
-            raw_dy = 0
+            now = time.perf_counter()
 
-            if detection is not None:
-                ball_centre, contour = detection
-                ball_x, ball_y = ball_centre
+            dt = max(
+                0.001,
+                min(
+                    now - previous_time,
+                    0.2
+                )
+            )
 
-                missed_frames = 0
+            previous_time = now
 
-                # Smooth the measured ball coordinates.
-                if filtered_x is None:
-                    filtered_x = float(ball_x)
-                    filtered_y = float(ball_y)
+            fps = (
+                0.85 * fps
+                + 0.15 * (1.0 / dt)
+            )
+
+            # ------------------------------
+            # KALMAN PREDICTION
+            # ------------------------------
+
+            kalman.transitionMatrix = np.array(
+                [
+                    [1, 0, dt, 0],
+                    [0, 1, 0, dt],
+                    [0, 0, 1, 0],
+                    [0, 0, 0, 1]
+                ],
+                dtype=np.float32
+            )
+
+            predicted_x = None
+            predicted_y = None
+
+            if initialized:
+
+                prediction = kalman.predict()
+
+                predicted_x = float(
+                    prediction[0, 0]
+                )
+
+                predicted_y = float(
+                    prediction[1, 0]
+                )
+
+            # ------------------------------
+            # YOLO DETECTION
+            # ------------------------------
+
+            results = model.predict(
+                source=frame,
+                conf=CONFIDENCE,
+                imgsz=IMAGE_SIZE,
+                verbose=False
+            )
+
+            candidates = []
+
+            for detection in results[0].boxes:
+
+                x1, y1, x2, y2 = map(
+                    float,
+                    detection.xyxy[0].tolist()
+                )
+
+                confidence = float(
+                    detection.conf[0]
+                )
+
+                cx = (x1 + x2) / 2
+                cy = (y1 + y2) / 2
+
+                w = x2 - x1
+                h = y2 - y1
+
+                candidates.append(
+                    (confidence, cx, cy, w, h)
+                )
+
+            # ------------------------------
+            # SELECT FOOTBALL
+            # ------------------------------
+
+            selected = None
+
+            if candidates:
+
+                if not initialized:
+
+                    selected = max(
+                        candidates,
+                        key=lambda c: c[0]
+                    )
+
                 else:
-                    filtered_x = (
-                        SMOOTHING * ball_x
-                        + (1.0 - SMOOTHING) * filtered_x
+
+                    nearby = [
+                        candidate
+                        for candidate in candidates
+                        if math.hypot(
+                            candidate[1] - predicted_x,
+                            candidate[2] - predicted_y
+                        ) <= MAX_ASSOCIATION_DISTANCE
+                    ]
+
+                    if nearby:
+
+                        selected = max(
+                            nearby,
+                            key=lambda c: c[0]
+                        )
+
+            status = "SEARCHING"
+            raw_box = None
+
+            # ------------------------------
+            # KALMAN CORRECTION
+            # ------------------------------
+
+            if selected is not None:
+
+                confidence, cx, cy, w, h = selected
+
+                raw_box = (
+                    cx, cy, w, h
+                )
+
+                if not initialized:
+
+                    kalman.statePost = np.array(
+                        [
+                            [cx],
+                            [cy],
+                            [0],
+                            [0]
+                        ],
+                        dtype=np.float32
                     )
-                    filtered_y = (
-                        SMOOTHING * ball_y
-                        + (1.0 - SMOOTHING) * filtered_y
+
+                    kalman.errorCovPost = (
+                        np.eye(
+                            4,
+                            dtype=np.float32
+                        ) * 100
                     )
 
-                raw_dx = ball_x - centre_x
-                raw_dy = ball_y - centre_y
+                    initialized = True
 
-                # Normalize error to roughly -1..1.
-                error_x = (filtered_x - centre_x) / (width / 2)
-                error_y = (filtered_y - centre_y) / (height / 2)
+                else:
 
-                if blur_enabled:
-                    display = blur_background(frame, contour)
+                    measurement = np.array(
+                        [
+                            [cx],
+                            [cy]
+                        ],
+                        dtype=np.float32
+                    )
 
-                (circle_x, circle_y), radius = (
-                    cv2.minEnclosingCircle(contour)
+                    kalman.correct(measurement)
+
+                    estimated_x = float(
+                        kalman.statePost[0, 0]
+                    )
+
+                    estimated_y = float(
+                        kalman.statePost[1, 0]
+                    )
+
+                    distance = math.hypot(
+                        cx - estimated_x,
+                        cy - estimated_y
+                    )
+
+                    if distance > MAX_FILTER_ERROR:
+
+                        kalman.statePost[0, 0] = cx
+                        kalman.statePost[1, 0] = cy
+
+                        kalman.statePost[2, 0] = 0
+                        kalman.statePost[3, 0] = 0
+
+                        kalman.errorCovPost = (
+                            np.eye(
+                                4,
+                                dtype=np.float32
+                            ) * 100
+                        )
+
+                last_detection_time = (
+                    time.perf_counter()
+                )
+
+                if box_size is None:
+
+                    box_size = [w, h]
+
+                else:
+
+                    box_size[0] = (
+                        0.6 * box_size[0]
+                        + 0.4 * w
+                    )
+
+                    box_size[1] = (
+                        0.6 * box_size[1]
+                        + 0.4 * h
+                    )
+
+                status = "DETECTED"
+
+            elif initialized:
+
+                elapsed = (
+                    time.perf_counter()
+                    - last_detection_time
+                )
+
+                if elapsed <= MAX_LOST_SECONDS:
+
+                    status = "PREDICTED"
+
+                else:
+
+                    initialized = False
+                    box_size = None
+
+            # ------------------------------
+            # DRAW YOLO BOX
+            # ------------------------------
+
+            if raw_box is not None:
+
+                cx, cy, w, h = raw_box
+
+                draw_box(
+                    frame,
+                    cx, cy, w, h,
+                    (0, 255, 0),
+                    f"YOLO {confidence:.2f}"
+                )
+
+            # ------------------------------
+            # DRAW KALMAN BOX
+            # ------------------------------
+
+            target_x = None
+            target_y = None
+
+            if initialized and box_size is not None:
+
+                state = kalman.statePost
+
+                target_x = float(
+                    state[0, 0]
+                )
+
+                target_y = float(
+                    state[1, 0]
+                )
+
+                w, h = box_size
+
+                color = (
+                    (255, 0, 0)
+                    if status == "DETECTED"
+                    else (0, 255, 255)
+                )
+
+                draw_box(
+                    frame,
+                    target_x,
+                    target_y,
+                    w,
+                    h,
+                    color,
+                    "KALMAN"
+                    if status == "DETECTED"
+                    else "PREDICTED"
                 )
 
                 cv2.circle(
-                    display,
-                    (round(circle_x), round(circle_y)),
-                    round(radius),
-                    (255, 100, 0),
-                    2,
-                )
-
-                cv2.circle(
-                    display,
-                    (ball_x, ball_y),
+                    frame,
+                    (
+                        int(target_x),
+                        int(target_y)
+                    ),
                     5,
-                    (255, 100, 0),
-                    -1,
+                    color,
+                    -1
                 )
 
-                cv2.circle(
-                    display,
-                    (round(filtered_x), round(filtered_y)),
-                    4,
-                    (0, 255, 255),
-                    -1,
-                )
-
-                status = "BALL DETECTED"
-
-                # Proportional closed-loop control.
-                if tracking_enabled and rig.ready:
-                    now = time.monotonic()
-
-                    if now - last_command_time >= COMMAND_INTERVAL:
-                        if abs(error_x) > DEAD_ZONE:
-                            delta_pan = clamp(
-                                KP_PAN * error_x * pan_sign,
-                                -MAX_STEP,
-                                MAX_STEP,
-                            )
-                        else:
-                            delta_pan = 0.0
-
-                        if abs(error_y) > DEAD_ZONE:
-                            delta_tilt = clamp(
-                                KP_TILT * error_y * tilt_sign,
-                                -MAX_STEP,
-                                MAX_STEP,
-                            )
-                        else:
-                            delta_tilt = 0.0
-
-                        if delta_pan != 0 or delta_tilt != 0:
-                            next_pan = rig.pan + delta_pan
-                            next_tilt = rig.tilt + delta_tilt
-
-                            if not rig.send(next_pan, next_tilt):
-                                tracking_enabled = False
-
-                            last_command_time = now
-
-            else:
-                missed_frames += 1
-
-                # Don't use stale target coordinates.
-                if missed_frames >= 2:
-                    filtered_x = None
-                    filtered_y = None
-
-                # No commands when detection is lost.
+            # ------------------------------
+            # IMAGE CENTRE
+            # ------------------------------
 
             cv2.drawMarker(
-                display,
-                (centre_x, centre_y),
-                (0, 255, 0),
+                frame,
+                (
+                    int(center_x),
+                    int(center_y)
+                ),
+                (255, 255, 255),
                 cv2.MARKER_CROSS,
-                30,
-                2,
+                25,
+                2
             )
 
-            cv2.rectangle(
-                display,
-                (0, 0),
-                (width - 1, 105),
-                (0, 0, 0),
-                cv2.FILLED,
-            )
+            # ------------------------------
+            # PAN-TILT CONTROL
+            # ------------------------------
+
+            # Only confirmed YOLO detections
+            # can generate servo commands.
+            #
+            # Predicted-only coordinates
+            # never move the motors.
+
+            if (
+                tracking_enabled
+                and rig.ready
+                and status == "DETECTED"
+                and target_x is not None
+                and target_y is not None
+            ):
+
+                error_x = (
+                    target_x - center_x
+                ) / center_x
+
+                error_y = (
+                    target_y - center_y
+                ) / center_y
+
+                command_now = time.monotonic()
+
+                if (
+                    command_now - last_command_time
+                    >= COMMAND_INTERVAL
+                ):
+
+                    delta_pan = 0.0
+                    delta_tilt = 0.0
+
+                    if abs(error_x) > DEAD_ZONE:
+
+                        delta_pan = clamp(
+                            KP_PAN
+                            * error_x
+                            * pan_sign,
+                            -MAX_STEP,
+                            MAX_STEP
+                        )
+
+                    if abs(error_y) > DEAD_ZONE:
+
+                        delta_tilt = clamp(
+                            KP_TILT
+                            * error_y
+                            * tilt_sign,
+                            -MAX_STEP,
+                            MAX_STEP
+                        )
+
+                    if (
+                        delta_pan != 0.0
+                        or delta_tilt != 0.0
+                    ):
+
+                        next_pan = (
+                            rig.pan + delta_pan
+                        )
+
+                        next_tilt = (
+                            rig.tilt + delta_tilt
+                        )
+
+                        if not rig.send(
+                            next_pan,
+                            next_tilt
+                        ):
+
+                            tracking_enabled = False
+
+                    last_command_time = command_now
+
+            # ------------------------------
+            # DISPLAY INFORMATION
+            # ------------------------------
 
             mode = (
-                "AUTO" if tracking_enabled and rig.ready
+                "AUTO"
+                if tracking_enabled and rig.ready
                 else "PAUSED"
             )
 
-            text_lines = [
-                f"{mode} | {status}",
-                f"dx: {raw_dx:+d} px | dy: {raw_dy:+d} px",
-                f"Pan: {rig.pan:+.3f} | Tilt: {rig.tilt:+.3f}",
-                f"Pan sign: {pan_sign:+d} | Tilt sign: {tilt_sign:+d}",
-                "A Auto | X Stop | F/V Reverse | B Blur | Q Quit",
+            hardware_mode = (
+                "SIMULATION"
+                if simulation
+                else "ARDUINO"
+            )
+
+            lines = [
+                f"{mode} | {status} | {hardware_mode}",
+                f"FPS: {fps:.1f}",
+                (
+                    f"Pan: {rig.pan:+.3f} "
+                    f"Tilt: {rig.tilt:+.3f}"
+                ),
+                (
+                    f"Pan sign: {pan_sign:+d} "
+                    f"Tilt sign: {tilt_sign:+d}"
+                ),
+                "A Auto | X Stop | F/V Reverse | Q Quit"
             ]
 
-            for index, line in enumerate(text_lines):
+            cv2.rectangle(
+                frame,
+                (0, 0),
+                (width - 1, 110),
+                (0, 0, 0),
+                cv2.FILLED
+            )
+
+            for index, line in enumerate(lines):
+
                 cv2.putText(
-                    display,
+                    frame,
                     line,
-                    (10, 18 + 20 * index),
+                    (
+                        10,
+                        18 + 21 * index
+                    ),
                     cv2.FONT_HERSHEY_SIMPLEX,
-                    0.44,
+                    0.46,
                     (255, 255, 255),
                     1,
-                    cv2.LINE_AA,
+                    cv2.LINE_AA
                 )
 
-            cv2.imshow(WINDOW, display)
-            cv2.imshow(MASK_WINDOW, mask)
+            cv2.imshow(
+                WINDOW,
+                frame
+            )
+
+            # ------------------------------
+            # KEYBOARD CONTROLS
+            # ------------------------------
 
             key = cv2.waitKey(1) & 0xFF
 
-            if key in (ord("q"), ord("Q")):
+            if key in (
+                ord("q"),
+                ord("Q")
+            ):
                 break
 
-            elif key in (ord("a"), ord("A")):
-                if rig.ready:
-                    tracking_enabled = not tracking_enabled
-                    print("Automatic tracking:", tracking_enabled)
+            elif key in (
+                ord("a"),
+                ord("A")
+            ):
 
-            elif key in (ord("x"), ord("X")):
+                if rig.ready:
+
+                    tracking_enabled = (
+                        not tracking_enabled
+                    )
+
+                    last_command_time = (
+                        time.monotonic()
+                    )
+
+                    print(
+                        "Automatic tracking:",
+                        tracking_enabled
+                    )
+
+            elif key in (
+                ord("x"),
+                ord("X")
+            ):
+
                 tracking_enabled = False
+
                 print("Tracking paused.")
 
-            elif key in (ord("f"), ord("F")):
+            elif key in (
+                ord("f"),
+                ord("F")
+            ):
+
                 tracking_enabled = False
+
                 pan_sign *= -1
-                print("Pan sign reversed:", pan_sign)
 
-            elif key in (ord("v"), ord("V")):
+                print(
+                    "Pan direction reversed:",
+                    pan_sign
+                )
+
+            elif key in (
+                ord("v"),
+                ord("V")
+            ):
+
                 tracking_enabled = False
-                tilt_sign *= -1
-                print("Tilt sign reversed:", tilt_sign)
 
-            elif key in (ord("b"), ord("B")):
-                blur_enabled = False
+                tilt_sign *= -1
+
+                print(
+                    "Tilt direction reversed:",
+                    tilt_sign
+                )
+
+            elif key in (
+                ord("r"),
+                ord("R")
+            ):
+
+                if simulation:
+
+                    tracking_enabled = False
+
+                    rig.pan = 0.0
+                    rig.tilt = 0.0
+
+                    print(
+                        "Simulation positions reset."
+                    )
 
     finally:
+
         camera.release()
+
         cv2.destroyAllWindows()
 
         if rig is not None:

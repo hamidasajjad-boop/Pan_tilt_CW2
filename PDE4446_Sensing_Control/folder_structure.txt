@@ -1,0 +1,1320 @@
+﻿Folder PATH listing
+Volume serial number is D04F-0E18
+C:.
+|   .gitignore
+|   folder_structure.txt
+|   main.py
+|   README.md
+|   requirements.txt
+|   yolo11n.pt
+|   
++---camera
+|   |   webcam.py
+|   |   
+|   \---__pycache__
+|           webcam.cpython-315.pyc
+|           
++---control
+|   |   auto_tracker.py
+|   |   
+|   \---__pycache__
+|           auto_tracker.cpython-315.pyc
+|           
++---datasets
+|   \---mini_football
+|       |   annotation_report.csv
+|       |   data.yaml
+|       |   
+|       +---annotations
+|       |       football_1796583161981.txt
+|       |       football_1796583161983.txt
+|       |       football_1796583161984.txt
+|       |       football_1796583161985.txt
+|       |       football_1796583161987.txt
+|       |       football_1796583161988.txt
+|       |       football_1796583161989.txt
+|       |       football_1796583161990.txt
+|       |       football_1796583161991.txt
+|       |       football_1796583161992.txt
+|       |       football_1796583161993.txt
+|       |       football_1796583161994.txt
+|       |       football_1796583161995.txt
+|       |       football_1796583161996.txt
+|       |       football_1796583161997.txt
+|       |       football_1796583162001.txt
+|       |       football_1796583162002.txt
+|       |       football_1796583162005.txt
+|       |       football_1796583162006.txt
+|       |       football_1796583162007.txt
+|       |       football_1796583162008.txt
+|       |       football_1796583162014.txt
+|       |       football_1796583162015.txt
+|       |       football_1796583162016.txt
+|       |       football_1796583162017.txt
+|       |       football_1796583162018.txt
+|       |       football_1796583162019.txt
+|       |       football_1796583162020.txt
+|       |       football_1796583162021.txt
+|       |       football_1796583162023.txt
+|       |       football_1796583162026.txt
+|       |       football_1796583162029.txt
+|       |       football_1796583162030.txt
+|       |       football_1796583162033.txt
+|       |       football_1796583162034.txt
+|       |       football_1796583162038.txt
+|       |       football_1796583162039.txt
+|       |       football_1796583162071.txt
+|       |       football_1796583162072.txt
+|       |       football_1796583162075.txt
+|       |       football_1796583162076.txt
+|       |       football_1796583162077.txt
+|       |       football_1796583162078.txt
+|       |       football_1796583162079.txt
+|       |       football_1796583162080.txt
+|       |       football_1796583162081.txt
+|       |       football_1796583162083.txt
+|       |       football_1796583162084.txt
+|       |       football_1796583162086.txt
+|       |       football_1796583162087.txt
+|       |       football_1796583162089.txt
+|       |       football_1796583162092.txt
+|       |       football_1796583162093.txt
+|       |       football_1796583162094.txt
+|       |       football_1796583162096.txt
+|       |       football_1796583162104.txt
+|       |       football_1796583162106.txt
+|       |       football_1796583162107.txt
+|       |       football_1796583162108.txt
+|       |       football_1796583162110.txt
+|       |       football_1796583162111.txt
+|       |       football_1796583162113.txt
+|       |       football_1796583162114.txt
+|       |       football_1796583162115.txt
+|       |       football_1796583162116.txt
+|       |       football_1796583162120.txt
+|       |       football_1796583162124.txt
+|       |       football_1796583162125.txt
+|       |       football_1796583162126.txt
+|       |       football_1796583162127.txt
+|       |       football_1796583162128.txt
+|       |       football_1796583162130.txt
+|       |       football_1796583162138.txt
+|       |       football_1796583162141.txt
+|       |       football_1796583162144.txt
+|       |       football_1796583162145.txt
+|       |       football_1796583162181.txt
+|       |       football_1796583162182.txt
+|       |       football_1796583162191.txt
+|       |       football_1796583162192.txt
+|       |       football_1796583162228.txt
+|       |       football_1796583162229.txt
+|       |       football_1796583162235.txt
+|       |       football_1796583162237.txt
+|       |       football_1796583162240.txt
+|       |       football_1796583162245.txt
+|       |       football_1796583162246.txt
+|       |       football_1796583162267.txt
+|       |       football_1796583162274.txt
+|       |       
+|       +---annotation_previews
+|       |       football_1796583161980.jpg
+|       |       football_1796583161981.jpg
+|       |       football_1796583161982.jpg
+|       |       football_1796583161983.jpg
+|       |       football_1796583161984.jpg
+|       |       football_1796583161985.jpg
+|       |       football_1796583161986.jpg
+|       |       football_1796583161987.jpg
+|       |       football_1796583161988.jpg
+|       |       football_1796583161989.jpg
+|       |       football_1796583161990.jpg
+|       |       football_1796583161991.jpg
+|       |       football_1796583161992.jpg
+|       |       football_1796583161993.jpg
+|       |       football_1796583161994.jpg
+|       |       football_1796583161995.jpg
+|       |       football_1796583161996.jpg
+|       |       football_1796583161997.jpg
+|       |       football_1796583161998.jpg
+|       |       football_1796583161999.jpg
+|       |       football_1796583162000.jpg
+|       |       football_1796583162001.jpg
+|       |       football_1796583162002.jpg
+|       |       football_1796583162003.jpg
+|       |       football_1796583162004.jpg
+|       |       football_1796583162005.jpg
+|       |       football_1796583162006.jpg
+|       |       football_1796583162007.jpg
+|       |       football_1796583162008.jpg
+|       |       football_1796583162009.jpg
+|       |       football_1796583162010.jpg
+|       |       football_1796583162011.jpg
+|       |       football_1796583162012.jpg
+|       |       football_1796583162013.jpg
+|       |       football_1796583162014.jpg
+|       |       football_1796583162015.jpg
+|       |       football_1796583162016.jpg
+|       |       football_1796583162017.jpg
+|       |       football_1796583162018.jpg
+|       |       football_1796583162019.jpg
+|       |       football_1796583162020.jpg
+|       |       football_1796583162021.jpg
+|       |       football_1796583162022.jpg
+|       |       football_1796583162023.jpg
+|       |       football_1796583162024.jpg
+|       |       football_1796583162025.jpg
+|       |       football_1796583162026.jpg
+|       |       football_1796583162027.jpg
+|       |       football_1796583162028.jpg
+|       |       football_1796583162029.jpg
+|       |       football_1796583162030.jpg
+|       |       football_1796583162031.jpg
+|       |       football_1796583162032.jpg
+|       |       football_1796583162033.jpg
+|       |       football_1796583162034.jpg
+|       |       football_1796583162035.jpg
+|       |       football_1796583162036.jpg
+|       |       football_1796583162037.jpg
+|       |       football_1796583162038.jpg
+|       |       football_1796583162039.jpg
+|       |       football_1796583162040.jpg
+|       |       football_1796583162041.jpg
+|       |       football_1796583162042.jpg
+|       |       football_1796583162043.jpg
+|       |       football_1796583162044.jpg
+|       |       football_1796583162045.jpg
+|       |       football_1796583162046.jpg
+|       |       football_1796583162047.jpg
+|       |       football_1796583162048.jpg
+|       |       football_1796583162049.jpg
+|       |       football_1796583162050.jpg
+|       |       football_1796583162051.jpg
+|       |       football_1796583162052.jpg
+|       |       football_1796583162053.jpg
+|       |       football_1796583162054.jpg
+|       |       football_1796583162055.jpg
+|       |       football_1796583162056.jpg
+|       |       football_1796583162057.jpg
+|       |       football_1796583162058.jpg
+|       |       football_1796583162059.jpg
+|       |       football_1796583162060.jpg
+|       |       football_1796583162061.jpg
+|       |       football_1796583162062.jpg
+|       |       football_1796583162063.jpg
+|       |       football_1796583162064.jpg
+|       |       football_1796583162065.jpg
+|       |       football_1796583162066.jpg
+|       |       football_1796583162067.jpg
+|       |       football_1796583162068.jpg
+|       |       football_1796583162069.jpg
+|       |       football_1796583162070.jpg
+|       |       football_1796583162071.jpg
+|       |       football_1796583162072.jpg
+|       |       football_1796583162073.jpg
+|       |       football_1796583162074.jpg
+|       |       football_1796583162075.jpg
+|       |       football_1796583162076.jpg
+|       |       football_1796583162077.jpg
+|       |       football_1796583162078.jpg
+|       |       football_1796583162079.jpg
+|       |       football_1796583162080.jpg
+|       |       football_1796583162081.jpg
+|       |       football_1796583162082.jpg
+|       |       football_1796583162083.jpg
+|       |       football_1796583162084.jpg
+|       |       football_1796583162085.jpg
+|       |       football_1796583162086.jpg
+|       |       football_1796583162087.jpg
+|       |       football_1796583162088.jpg
+|       |       football_1796583162089.jpg
+|       |       football_1796583162090.jpg
+|       |       football_1796583162091.jpg
+|       |       football_1796583162092.jpg
+|       |       football_1796583162093.jpg
+|       |       football_1796583162094.jpg
+|       |       football_1796583162095.jpg
+|       |       football_1796583162096.jpg
+|       |       football_1796583162097.jpg
+|       |       football_1796583162098.jpg
+|       |       football_1796583162099.jpg
+|       |       football_1796583162100.jpg
+|       |       football_1796583162101.jpg
+|       |       football_1796583162102.jpg
+|       |       football_1796583162103.jpg
+|       |       football_1796583162104.jpg
+|       |       football_1796583162105.jpg
+|       |       football_1796583162106.jpg
+|       |       football_1796583162107.jpg
+|       |       football_1796583162108.jpg
+|       |       football_1796583162109.jpg
+|       |       football_1796583162110.jpg
+|       |       football_1796583162111.jpg
+|       |       football_1796583162112.jpg
+|       |       football_1796583162113.jpg
+|       |       football_1796583162114.jpg
+|       |       football_1796583162115.jpg
+|       |       football_1796583162116.jpg
+|       |       football_1796583162117.jpg
+|       |       football_1796583162118.jpg
+|       |       football_1796583162119.jpg
+|       |       football_1796583162120.jpg
+|       |       football_1796583162121.jpg
+|       |       football_1796583162122.jpg
+|       |       football_1796583162123.jpg
+|       |       football_1796583162124.jpg
+|       |       football_1796583162125.jpg
+|       |       football_1796583162126.jpg
+|       |       football_1796583162127.jpg
+|       |       football_1796583162128.jpg
+|       |       football_1796583162129.jpg
+|       |       football_1796583162130.jpg
+|       |       football_1796583162131.jpg
+|       |       football_1796583162132.jpg
+|       |       football_1796583162133.jpg
+|       |       football_1796583162134.jpg
+|       |       football_1796583162135.jpg
+|       |       football_1796583162136.jpg
+|       |       football_1796583162137.jpg
+|       |       football_1796583162138.jpg
+|       |       football_1796583162139.jpg
+|       |       football_1796583162140.jpg
+|       |       football_1796583162141.jpg
+|       |       football_1796583162142.jpg
+|       |       football_1796583162143.jpg
+|       |       football_1796583162144.jpg
+|       |       football_1796583162145.jpg
+|       |       football_1796583162146.jpg
+|       |       football_1796583162147.jpg
+|       |       football_1796583162148.jpg
+|       |       football_1796583162149.jpg
+|       |       football_1796583162150.jpg
+|       |       football_1796583162151.jpg
+|       |       football_1796583162152.jpg
+|       |       football_1796583162153.jpg
+|       |       football_1796583162154.jpg
+|       |       football_1796583162155.jpg
+|       |       football_1796583162156.jpg
+|       |       football_1796583162157.jpg
+|       |       football_1796583162158.jpg
+|       |       football_1796583162159.jpg
+|       |       football_1796583162160.jpg
+|       |       football_1796583162161.jpg
+|       |       football_1796583162162.jpg
+|       |       football_1796583162163.jpg
+|       |       football_1796583162164.jpg
+|       |       football_1796583162165.jpg
+|       |       football_1796583162166.jpg
+|       |       football_1796583162167.jpg
+|       |       football_1796583162168.jpg
+|       |       football_1796583162169.jpg
+|       |       football_1796583162170.jpg
+|       |       football_1796583162171.jpg
+|       |       football_1796583162172.jpg
+|       |       football_1796583162173.jpg
+|       |       football_1796583162174.jpg
+|       |       football_1796583162175.jpg
+|       |       football_1796583162176.jpg
+|       |       football_1796583162177.jpg
+|       |       football_1796583162178.jpg
+|       |       football_1796583162179.jpg
+|       |       football_1796583162180.jpg
+|       |       football_1796583162181.jpg
+|       |       football_1796583162182.jpg
+|       |       football_1796583162183.jpg
+|       |       football_1796583162184.jpg
+|       |       football_1796583162185.jpg
+|       |       football_1796583162186.jpg
+|       |       football_1796583162187.jpg
+|       |       football_1796583162188.jpg
+|       |       football_1796583162189.jpg
+|       |       football_1796583162190.jpg
+|       |       football_1796583162191.jpg
+|       |       football_1796583162192.jpg
+|       |       football_1796583162193.jpg
+|       |       football_1796583162194.jpg
+|       |       football_1796583162195.jpg
+|       |       football_1796583162196.jpg
+|       |       football_1796583162197.jpg
+|       |       football_1796583162198.jpg
+|       |       football_1796583162199.jpg
+|       |       football_1796583162200.jpg
+|       |       football_1796583162201.jpg
+|       |       football_1796583162202.jpg
+|       |       football_1796583162203.jpg
+|       |       football_1796583162204.jpg
+|       |       football_1796583162205.jpg
+|       |       football_1796583162206.jpg
+|       |       football_1796583162207.jpg
+|       |       football_1796583162208.jpg
+|       |       football_1796583162209.jpg
+|       |       football_1796583162210.jpg
+|       |       football_1796583162211.jpg
+|       |       football_1796583162212.jpg
+|       |       football_1796583162213.jpg
+|       |       football_1796583162214.jpg
+|       |       football_1796583162215.jpg
+|       |       football_1796583162216.jpg
+|       |       football_1796583162217.jpg
+|       |       football_1796583162218.jpg
+|       |       football_1796583162219.jpg
+|       |       football_1796583162220.jpg
+|       |       football_1796583162221.jpg
+|       |       football_1796583162222.jpg
+|       |       football_1796583162223.jpg
+|       |       football_1796583162224.jpg
+|       |       football_1796583162225.jpg
+|       |       football_1796583162226.jpg
+|       |       football_1796583162227.jpg
+|       |       football_1796583162228.jpg
+|       |       football_1796583162229.jpg
+|       |       football_1796583162230.jpg
+|       |       football_1796583162231.jpg
+|       |       football_1796583162232.jpg
+|       |       football_1796583162233.jpg
+|       |       football_1796583162234.jpg
+|       |       football_1796583162235.jpg
+|       |       football_1796583162236.jpg
+|       |       football_1796583162237.jpg
+|       |       football_1796583162238.jpg
+|       |       football_1796583162239.jpg
+|       |       football_1796583162240.jpg
+|       |       football_1796583162241.jpg
+|       |       football_1796583162242.jpg
+|       |       football_1796583162243.jpg
+|       |       football_1796583162244.jpg
+|       |       football_1796583162245.jpg
+|       |       football_1796583162246.jpg
+|       |       football_1796583162247.jpg
+|       |       football_1796583162248.jpg
+|       |       football_1796583162249.jpg
+|       |       football_1796583162250.jpg
+|       |       football_1796583162251.jpg
+|       |       football_1796583162252.jpg
+|       |       football_1796583162253.jpg
+|       |       football_1796583162254.jpg
+|       |       football_1796583162255.jpg
+|       |       football_1796583162256.jpg
+|       |       football_1796583162257.jpg
+|       |       football_1796583162258.jpg
+|       |       football_1796583162259.jpg
+|       |       football_1796583162260.jpg
+|       |       football_1796583162261.jpg
+|       |       football_1796583162262.jpg
+|       |       football_1796583162263.jpg
+|       |       football_1796583162264.jpg
+|       |       football_1796583162265.jpg
+|       |       football_1796583162266.jpg
+|       |       football_1796583162267.jpg
+|       |       football_1796583162268.jpg
+|       |       football_1796583162269.jpg
+|       |       football_1796583162270.jpg
+|       |       football_1796583162271.jpg
+|       |       football_1796583162272.jpg
+|       |       football_1796583162273.jpg
+|       |       football_1796583162274.jpg
+|       |       football_1796583162275.jpg
+|       |       football_1796583162276.jpg
+|       |       football_1796583162277.jpg
+|       |       football_1796583162278.jpg
+|       |       football_1796583162279.jpg
+|       |       
+|       +---images
+|       |   +---test
+|       |   +---train
+|       |   \---val
+|       +---improved_training
+|       |   |   data.yaml
+|       |   |   
+|       |   +---images
+|       |   |   +---train
+|       |   |   |       football_1796583161980.jpg
+|       |   |   |       football_1796583161981.jpg
+|       |   |   |       football_1796583161982.jpg
+|       |   |   |       football_1796583161983.jpg
+|       |   |   |       football_1796583161984.jpg
+|       |   |   |       football_1796583161985.jpg
+|       |   |   |       football_1796583161986.jpg
+|       |   |   |       football_1796583161987.jpg
+|       |   |   |       football_1796583161988.jpg
+|       |   |   |       football_1796583161989.jpg
+|       |   |   |       football_1796583161990.jpg
+|       |   |   |       football_1796583161991.jpg
+|       |   |   |       football_1796583161992.jpg
+|       |   |   |       football_1796583161993.jpg
+|       |   |   |       football_1796583161994.jpg
+|       |   |   |       football_1796583161995.jpg
+|       |   |   |       football_1796583161996.jpg
+|       |   |   |       football_1796583161997.jpg
+|       |   |   |       football_1796583161998.jpg
+|       |   |   |       football_1796583161999.jpg
+|       |   |   |       football_1796583162000.jpg
+|       |   |   |       football_1796583162001.jpg
+|       |   |   |       football_1796583162002.jpg
+|       |   |   |       football_1796583162003.jpg
+|       |   |   |       football_1796583162004.jpg
+|       |   |   |       football_1796583162005.jpg
+|       |   |   |       football_1796583162006.jpg
+|       |   |   |       football_1796583162007.jpg
+|       |   |   |       football_1796583162008.jpg
+|       |   |   |       football_1796583162009.jpg
+|       |   |   |       football_1796583162010.jpg
+|       |   |   |       football_1796583162012.jpg
+|       |   |   |       football_1796583162013.jpg
+|       |   |   |       football_1796583162014.jpg
+|       |   |   |       football_1796583162015.jpg
+|       |   |   |       football_1796583162026.jpg
+|       |   |   |       football_1796583162029.jpg
+|       |   |   |       football_1796583162030.jpg
+|       |   |   |       football_1796583162031.jpg
+|       |   |   |       football_1796583162032.jpg
+|       |   |   |       football_1796583162033.jpg
+|       |   |   |       football_1796583162034.jpg
+|       |   |   |       football_1796583162036.jpg
+|       |   |   |       football_1796583162038.jpg
+|       |   |   |       football_1796583162039.jpg
+|       |   |   |       football_1796583162041.jpg
+|       |   |   |       football_1796583162042.jpg
+|       |   |   |       football_1796583162043.jpg
+|       |   |   |       football_1796583162044.jpg
+|       |   |   |       football_1796583162045.jpg
+|       |   |   |       football_1796583162051.jpg
+|       |   |   |       football_1796583162052.jpg
+|       |   |   |       football_1796583162053.jpg
+|       |   |   |       football_1796583162054.jpg
+|       |   |   |       football_1796583162055.jpg
+|       |   |   |       negative_1796585873088362400.jpg
+|       |   |   |       negative_1796585874127588000.jpg
+|       |   |   |       negative_1796585877664179000.jpg
+|       |   |   |       negative_1796585878720197700.jpg
+|       |   |   |       negative_1796585885856542400.jpg
+|       |   |   |       negative_1796585886896261400.jpg
+|       |   |   |       negative_1796585913040303400.jpg
+|       |   |   |       negative_1796585914095958700.jpg
+|       |   |   |       negative_1796585916688246900.jpg
+|       |   |   |       negative_1796585917728022300.jpg
+|       |   |   |       negative_1796585926384173000.jpg
+|       |   |   |       negative_1796585927423715900.jpg
+|       |   |   |       negative_1796585929264207500.jpg
+|       |   |   |       negative_1796585937056484200.jpg
+|       |   |   |       negative_1796585938064189100.jpg
+|       |   |   |       negative_1796585979504181000.jpg
+|       |   |   |       negative_1796585994560281400.jpg
+|       |   |   |       negative_1796586008352222000.jpg
+|       |   |   |       negative_1796586016111992000.jpg
+|       |   |   |       negative_1796586030287999200.jpg
+|       |   |   |       negative_1796586031360144500.jpg
+|       |   |   |       negative_1796586032368089200.jpg
+|       |   |   |       negative_1796586038736034600.jpg
+|       |   |   |       negative_1796586039856386600.jpg
+|       |   |   |       negative_1796586106112067400.jpg
+|       |   |   |       negative_1796586107184051200.jpg
+|       |   |   |       negative_1796586111280134800.jpg
+|       |   |   |       negative_1796586112350973000.jpg
+|       |   |   |       negative_1796586116863821400.jpg
+|       |   |   |       negative_1796586117935842800.jpg
+|       |   |   |       negative_1796586119007947800.jpg
+|       |   |   |       negative_1796586120079884300.jpg
+|       |   |   |       
+|       |   |   \---val
+|       |   |           football_1796583162016.jpg
+|       |   |           football_1796583162017.jpg
+|       |   |           football_1796583162018.jpg
+|       |   |           football_1796583162019.jpg
+|       |   |           football_1796583162020.jpg
+|       |   |           football_1796583162021.jpg
+|       |   |           football_1796583162022.jpg
+|       |   |           football_1796583162023.jpg
+|       |   |           football_1796583162024.jpg
+|       |   |           football_1796583162025.jpg
+|       |   |           football_1796583162046.jpg
+|       |   |           football_1796583162047.jpg
+|       |   |           football_1796583162048.jpg
+|       |   |           football_1796583162049.jpg
+|       |   |           football_1796583162050.jpg
+|       |   |           negative_1796585964048153300.jpg
+|       |   |           negative_1796585965056132500.jpg
+|       |   |           negative_1796585995680032100.jpg
+|       |   |           negative_1796586011904263800.jpg
+|       |   |           negative_1796586109183783300.jpg
+|       |   |           negative_1796586110191921900.jpg
+|       |   |           negative_1796586115775996600.jpg
+|       |   |           negative_1796586121088028900.jpg
+|       |   |           
+|       |   \---labels
+|       |       |   train.cache
+|       |       |   val.cache
+|       |       |   
+|       |       +---train
+|       |       |       football_1796583161980.txt
+|       |       |       football_1796583161981.txt
+|       |       |       football_1796583161982.txt
+|       |       |       football_1796583161983.txt
+|       |       |       football_1796583161984.txt
+|       |       |       football_1796583161985.txt
+|       |       |       football_1796583161986.txt
+|       |       |       football_1796583161987.txt
+|       |       |       football_1796583161988.txt
+|       |       |       football_1796583161989.txt
+|       |       |       football_1796583161990.txt
+|       |       |       football_1796583161991.txt
+|       |       |       football_1796583161992.txt
+|       |       |       football_1796583161993.txt
+|       |       |       football_1796583161994.txt
+|       |       |       football_1796583161995.txt
+|       |       |       football_1796583161996.txt
+|       |       |       football_1796583161997.txt
+|       |       |       football_1796583161998.txt
+|       |       |       football_1796583161999.txt
+|       |       |       football_1796583162000.txt
+|       |       |       football_1796583162001.txt
+|       |       |       football_1796583162002.txt
+|       |       |       football_1796583162003.txt
+|       |       |       football_1796583162004.txt
+|       |       |       football_1796583162005.txt
+|       |       |       football_1796583162006.txt
+|       |       |       football_1796583162007.txt
+|       |       |       football_1796583162008.txt
+|       |       |       football_1796583162009.txt
+|       |       |       football_1796583162010.txt
+|       |       |       football_1796583162012.txt
+|       |       |       football_1796583162013.txt
+|       |       |       football_1796583162014.txt
+|       |       |       football_1796583162015.txt
+|       |       |       football_1796583162026.txt
+|       |       |       football_1796583162029.txt
+|       |       |       football_1796583162030.txt
+|       |       |       football_1796583162031.txt
+|       |       |       football_1796583162032.txt
+|       |       |       football_1796583162033.txt
+|       |       |       football_1796583162034.txt
+|       |       |       football_1796583162036.txt
+|       |       |       football_1796583162038.txt
+|       |       |       football_1796583162039.txt
+|       |       |       football_1796583162041.txt
+|       |       |       football_1796583162042.txt
+|       |       |       football_1796583162043.txt
+|       |       |       football_1796583162044.txt
+|       |       |       football_1796583162045.txt
+|       |       |       football_1796583162051.txt
+|       |       |       football_1796583162052.txt
+|       |       |       football_1796583162053.txt
+|       |       |       football_1796583162054.txt
+|       |       |       football_1796583162055.txt
+|       |       |       negative_1796585873088362400.txt
+|       |       |       negative_1796585874127588000.txt
+|       |       |       negative_1796585877664179000.txt
+|       |       |       negative_1796585878720197700.txt
+|       |       |       negative_1796585885856542400.txt
+|       |       |       negative_1796585886896261400.txt
+|       |       |       negative_1796585913040303400.txt
+|       |       |       negative_1796585914095958700.txt
+|       |       |       negative_1796585916688246900.txt
+|       |       |       negative_1796585917728022300.txt
+|       |       |       negative_1796585926384173000.txt
+|       |       |       negative_1796585927423715900.txt
+|       |       |       negative_1796585929264207500.txt
+|       |       |       negative_1796585937056484200.txt
+|       |       |       negative_1796585938064189100.txt
+|       |       |       negative_1796585979504181000.txt
+|       |       |       negative_1796585994560281400.txt
+|       |       |       negative_1796586008352222000.txt
+|       |       |       negative_1796586016111992000.txt
+|       |       |       negative_1796586030287999200.txt
+|       |       |       negative_1796586031360144500.txt
+|       |       |       negative_1796586032368089200.txt
+|       |       |       negative_1796586038736034600.txt
+|       |       |       negative_1796586039856386600.txt
+|       |       |       negative_1796586106112067400.txt
+|       |       |       negative_1796586107184051200.txt
+|       |       |       negative_1796586111280134800.txt
+|       |       |       negative_1796586112350973000.txt
+|       |       |       negative_1796586116863821400.txt
+|       |       |       negative_1796586117935842800.txt
+|       |       |       negative_1796586119007947800.txt
+|       |       |       negative_1796586120079884300.txt
+|       |       |       
+|       |       \---val
+|       |               football_1796583162016.txt
+|       |               football_1796583162017.txt
+|       |               football_1796583162018.txt
+|       |               football_1796583162019.txt
+|       |               football_1796583162020.txt
+|       |               football_1796583162021.txt
+|       |               football_1796583162022.txt
+|       |               football_1796583162023.txt
+|       |               football_1796583162024.txt
+|       |               football_1796583162025.txt
+|       |               football_1796583162046.txt
+|       |               football_1796583162047.txt
+|       |               football_1796583162048.txt
+|       |               football_1796583162049.txt
+|       |               football_1796583162050.txt
+|       |               negative_1796585964048153300.txt
+|       |               negative_1796585965056132500.txt
+|       |               negative_1796585995680032100.txt
+|       |               negative_1796586011904263800.txt
+|       |               negative_1796586109183783300.txt
+|       |               negative_1796586110191921900.txt
+|       |               negative_1796586115775996600.txt
+|       |               negative_1796586121088028900.txt
+|       |               
+|       +---labels
+|       |   +---test
+|       |   +---train
+|       |   \---val
+|       +---negative_images
+|       |       negative_1796585873088362400.jpg
+|       |       negative_1796585874127588000.jpg
+|       |       negative_1796585877664179000.jpg
+|       |       negative_1796585878720197700.jpg
+|       |       negative_1796585885856542400.jpg
+|       |       negative_1796585886896261400.jpg
+|       |       negative_1796585913040303400.jpg
+|       |       negative_1796585914095958700.jpg
+|       |       negative_1796585916688246900.jpg
+|       |       negative_1796585917728022300.jpg
+|       |       negative_1796585926384173000.jpg
+|       |       negative_1796585927423715900.jpg
+|       |       negative_1796585929264207500.jpg
+|       |       negative_1796585937056484200.jpg
+|       |       negative_1796585938064189100.jpg
+|       |       negative_1796585964048153300.jpg
+|       |       negative_1796585965056132500.jpg
+|       |       negative_1796585979504181000.jpg
+|       |       negative_1796585994560281400.jpg
+|       |       negative_1796585995680032100.jpg
+|       |       negative_1796586008352222000.jpg
+|       |       negative_1796586011904263800.jpg
+|       |       negative_1796586016111992000.jpg
+|       |       negative_1796586030287999200.jpg
+|       |       negative_1796586031360144500.jpg
+|       |       negative_1796586032368089200.jpg
+|       |       negative_1796586038736034600.jpg
+|       |       negative_1796586039856386600.jpg
+|       |       negative_1796586106112067400.jpg
+|       |       negative_1796586107184051200.jpg
+|       |       negative_1796586109183783300.jpg
+|       |       negative_1796586110191921900.jpg
+|       |       negative_1796586111280134800.jpg
+|       |       negative_1796586112350973000.jpg
+|       |       negative_1796586115775996600.jpg
+|       |       negative_1796586116863821400.jpg
+|       |       negative_1796586117935842800.jpg
+|       |       negative_1796586119007947800.jpg
+|       |       negative_1796586120079884300.jpg
+|       |       negative_1796586121088028900.jpg
+|       |       
+|       +---raw
+|       |       football_1796583161980.jpg
+|       |       football_1796583161981.jpg
+|       |       football_1796583161982.jpg
+|       |       football_1796583161983.jpg
+|       |       football_1796583161984.jpg
+|       |       football_1796583161985.jpg
+|       |       football_1796583161986.jpg
+|       |       football_1796583161987.jpg
+|       |       football_1796583161988.jpg
+|       |       football_1796583161989.jpg
+|       |       football_1796583161990.jpg
+|       |       football_1796583161991.jpg
+|       |       football_1796583161992.jpg
+|       |       football_1796583161993.jpg
+|       |       football_1796583161994.jpg
+|       |       football_1796583161995.jpg
+|       |       football_1796583161996.jpg
+|       |       football_1796583161997.jpg
+|       |       football_1796583161998.jpg
+|       |       football_1796583161999.jpg
+|       |       football_1796583162000.jpg
+|       |       football_1796583162001.jpg
+|       |       football_1796583162002.jpg
+|       |       football_1796583162003.jpg
+|       |       football_1796583162004.jpg
+|       |       football_1796583162005.jpg
+|       |       football_1796583162006.jpg
+|       |       football_1796583162007.jpg
+|       |       football_1796583162008.jpg
+|       |       football_1796583162009.jpg
+|       |       football_1796583162010.jpg
+|       |       football_1796583162011.jpg
+|       |       football_1796583162012.jpg
+|       |       football_1796583162013.jpg
+|       |       football_1796583162014.jpg
+|       |       football_1796583162015.jpg
+|       |       football_1796583162016.jpg
+|       |       football_1796583162017.jpg
+|       |       football_1796583162018.jpg
+|       |       football_1796583162019.jpg
+|       |       football_1796583162020.jpg
+|       |       football_1796583162021.jpg
+|       |       football_1796583162022.jpg
+|       |       football_1796583162023.jpg
+|       |       football_1796583162024.jpg
+|       |       football_1796583162025.jpg
+|       |       football_1796583162026.jpg
+|       |       football_1796583162027.jpg
+|       |       football_1796583162028.jpg
+|       |       football_1796583162029.jpg
+|       |       football_1796583162030.jpg
+|       |       football_1796583162031.jpg
+|       |       football_1796583162032.jpg
+|       |       football_1796583162033.jpg
+|       |       football_1796583162034.jpg
+|       |       football_1796583162035.jpg
+|       |       football_1796583162036.jpg
+|       |       football_1796583162037.jpg
+|       |       football_1796583162038.jpg
+|       |       football_1796583162039.jpg
+|       |       football_1796583162040.jpg
+|       |       football_1796583162041.jpg
+|       |       football_1796583162042.jpg
+|       |       football_1796583162043.jpg
+|       |       football_1796583162044.jpg
+|       |       football_1796583162045.jpg
+|       |       football_1796583162046.jpg
+|       |       football_1796583162047.jpg
+|       |       football_1796583162048.jpg
+|       |       football_1796583162049.jpg
+|       |       football_1796583162050.jpg
+|       |       football_1796583162051.jpg
+|       |       football_1796583162052.jpg
+|       |       football_1796583162053.jpg
+|       |       football_1796583162054.jpg
+|       |       football_1796583162055.jpg
+|       |       football_1796583162056.jpg
+|       |       football_1796583162057.jpg
+|       |       football_1796583162058.jpg
+|       |       football_1796583162059.jpg
+|       |       football_1796583162060.jpg
+|       |       football_1796583162061.jpg
+|       |       football_1796583162062.jpg
+|       |       football_1796583162063.jpg
+|       |       football_1796583162064.jpg
+|       |       football_1796583162065.jpg
+|       |       football_1796583162066.jpg
+|       |       football_1796583162067.jpg
+|       |       football_1796583162068.jpg
+|       |       football_1796583162069.jpg
+|       |       football_1796583162070.jpg
+|       |       football_1796583162071.jpg
+|       |       football_1796583162072.jpg
+|       |       football_1796583162073.jpg
+|       |       football_1796583162074.jpg
+|       |       football_1796583162075.jpg
+|       |       football_1796583162076.jpg
+|       |       football_1796583162077.jpg
+|       |       football_1796583162078.jpg
+|       |       football_1796583162079.jpg
+|       |       football_1796583162080.jpg
+|       |       football_1796583162081.jpg
+|       |       football_1796583162082.jpg
+|       |       football_1796583162083.jpg
+|       |       football_1796583162084.jpg
+|       |       football_1796583162085.jpg
+|       |       football_1796583162086.jpg
+|       |       football_1796583162087.jpg
+|       |       football_1796583162088.jpg
+|       |       football_1796583162089.jpg
+|       |       football_1796583162090.jpg
+|       |       football_1796583162091.jpg
+|       |       football_1796583162092.jpg
+|       |       football_1796583162093.jpg
+|       |       football_1796583162094.jpg
+|       |       football_1796583162095.jpg
+|       |       football_1796583162096.jpg
+|       |       football_1796583162097.jpg
+|       |       football_1796583162098.jpg
+|       |       football_1796583162099.jpg
+|       |       football_1796583162100.jpg
+|       |       football_1796583162101.jpg
+|       |       football_1796583162102.jpg
+|       |       football_1796583162103.jpg
+|       |       football_1796583162104.jpg
+|       |       football_1796583162105.jpg
+|       |       football_1796583162106.jpg
+|       |       football_1796583162107.jpg
+|       |       football_1796583162108.jpg
+|       |       football_1796583162109.jpg
+|       |       football_1796583162110.jpg
+|       |       football_1796583162111.jpg
+|       |       football_1796583162112.jpg
+|       |       football_1796583162113.jpg
+|       |       football_1796583162114.jpg
+|       |       football_1796583162115.jpg
+|       |       football_1796583162116.jpg
+|       |       football_1796583162117.jpg
+|       |       football_1796583162118.jpg
+|       |       football_1796583162119.jpg
+|       |       football_1796583162120.jpg
+|       |       football_1796583162121.jpg
+|       |       football_1796583162122.jpg
+|       |       football_1796583162123.jpg
+|       |       football_1796583162124.jpg
+|       |       football_1796583162125.jpg
+|       |       football_1796583162126.jpg
+|       |       football_1796583162127.jpg
+|       |       football_1796583162128.jpg
+|       |       football_1796583162129.jpg
+|       |       football_1796583162130.jpg
+|       |       football_1796583162131.jpg
+|       |       football_1796583162132.jpg
+|       |       football_1796583162133.jpg
+|       |       football_1796583162134.jpg
+|       |       football_1796583162135.jpg
+|       |       football_1796583162136.jpg
+|       |       football_1796583162137.jpg
+|       |       football_1796583162138.jpg
+|       |       football_1796583162139.jpg
+|       |       football_1796583162140.jpg
+|       |       football_1796583162141.jpg
+|       |       football_1796583162142.jpg
+|       |       football_1796583162143.jpg
+|       |       football_1796583162144.jpg
+|       |       football_1796583162145.jpg
+|       |       football_1796583162146.jpg
+|       |       football_1796583162147.jpg
+|       |       football_1796583162148.jpg
+|       |       football_1796583162149.jpg
+|       |       football_1796583162150.jpg
+|       |       football_1796583162151.jpg
+|       |       football_1796583162152.jpg
+|       |       football_1796583162153.jpg
+|       |       football_1796583162154.jpg
+|       |       football_1796583162155.jpg
+|       |       football_1796583162156.jpg
+|       |       football_1796583162157.jpg
+|       |       football_1796583162158.jpg
+|       |       football_1796583162159.jpg
+|       |       football_1796583162160.jpg
+|       |       football_1796583162161.jpg
+|       |       football_1796583162162.jpg
+|       |       football_1796583162163.jpg
+|       |       football_1796583162164.jpg
+|       |       football_1796583162165.jpg
+|       |       football_1796583162166.jpg
+|       |       football_1796583162167.jpg
+|       |       football_1796583162168.jpg
+|       |       football_1796583162169.jpg
+|       |       football_1796583162170.jpg
+|       |       football_1796583162171.jpg
+|       |       football_1796583162172.jpg
+|       |       football_1796583162173.jpg
+|       |       football_1796583162174.jpg
+|       |       football_1796583162175.jpg
+|       |       football_1796583162176.jpg
+|       |       football_1796583162177.jpg
+|       |       football_1796583162178.jpg
+|       |       football_1796583162179.jpg
+|       |       football_1796583162180.jpg
+|       |       football_1796583162181.jpg
+|       |       football_1796583162182.jpg
+|       |       football_1796583162183.jpg
+|       |       football_1796583162184.jpg
+|       |       football_1796583162185.jpg
+|       |       football_1796583162186.jpg
+|       |       football_1796583162187.jpg
+|       |       football_1796583162188.jpg
+|       |       football_1796583162189.jpg
+|       |       football_1796583162190.jpg
+|       |       football_1796583162191.jpg
+|       |       football_1796583162192.jpg
+|       |       football_1796583162193.jpg
+|       |       football_1796583162194.jpg
+|       |       football_1796583162195.jpg
+|       |       football_1796583162196.jpg
+|       |       football_1796583162197.jpg
+|       |       football_1796583162198.jpg
+|       |       football_1796583162199.jpg
+|       |       football_1796583162200.jpg
+|       |       football_1796583162201.jpg
+|       |       football_1796583162202.jpg
+|       |       football_1796583162203.jpg
+|       |       football_1796583162204.jpg
+|       |       football_1796583162205.jpg
+|       |       football_1796583162206.jpg
+|       |       football_1796583162207.jpg
+|       |       football_1796583162208.jpg
+|       |       football_1796583162209.jpg
+|       |       football_1796583162210.jpg
+|       |       football_1796583162211.jpg
+|       |       football_1796583162212.jpg
+|       |       football_1796583162213.jpg
+|       |       football_1796583162214.jpg
+|       |       football_1796583162215.jpg
+|       |       football_1796583162216.jpg
+|       |       football_1796583162217.jpg
+|       |       football_1796583162218.jpg
+|       |       football_1796583162219.jpg
+|       |       football_1796583162220.jpg
+|       |       football_1796583162221.jpg
+|       |       football_1796583162222.jpg
+|       |       football_1796583162223.jpg
+|       |       football_1796583162224.jpg
+|       |       football_1796583162225.jpg
+|       |       football_1796583162226.jpg
+|       |       football_1796583162227.jpg
+|       |       football_1796583162228.jpg
+|       |       football_1796583162229.jpg
+|       |       football_1796583162230.jpg
+|       |       football_1796583162231.jpg
+|       |       football_1796583162232.jpg
+|       |       football_1796583162233.jpg
+|       |       football_1796583162234.jpg
+|       |       football_1796583162235.jpg
+|       |       football_1796583162236.jpg
+|       |       football_1796583162237.jpg
+|       |       football_1796583162238.jpg
+|       |       football_1796583162239.jpg
+|       |       football_1796583162240.jpg
+|       |       football_1796583162241.jpg
+|       |       football_1796583162242.jpg
+|       |       football_1796583162243.jpg
+|       |       football_1796583162244.jpg
+|       |       football_1796583162245.jpg
+|       |       football_1796583162246.jpg
+|       |       football_1796583162247.jpg
+|       |       football_1796583162248.jpg
+|       |       football_1796583162249.jpg
+|       |       football_1796583162250.jpg
+|       |       football_1796583162251.jpg
+|       |       football_1796583162252.jpg
+|       |       football_1796583162253.jpg
+|       |       football_1796583162254.jpg
+|       |       football_1796583162255.jpg
+|       |       football_1796583162256.jpg
+|       |       football_1796583162257.jpg
+|       |       football_1796583162258.jpg
+|       |       football_1796583162259.jpg
+|       |       football_1796583162260.jpg
+|       |       football_1796583162261.jpg
+|       |       football_1796583162262.jpg
+|       |       football_1796583162263.jpg
+|       |       football_1796583162264.jpg
+|       |       football_1796583162265.jpg
+|       |       football_1796583162266.jpg
+|       |       football_1796583162267.jpg
+|       |       football_1796583162268.jpg
+|       |       football_1796583162269.jpg
+|       |       football_1796583162270.jpg
+|       |       football_1796583162271.jpg
+|       |       football_1796583162272.jpg
+|       |       football_1796583162273.jpg
+|       |       football_1796583162274.jpg
+|       |       football_1796583162275.jpg
+|       |       football_1796583162276.jpg
+|       |       football_1796583162277.jpg
+|       |       football_1796583162278.jpg
+|       |       football_1796583162279.jpg
+|       |       
+|       +---verified_labels
+|       |       football_1796583161980.txt
+|       |       football_1796583161981.txt
+|       |       football_1796583161982.txt
+|       |       football_1796583161983.txt
+|       |       football_1796583161984.txt
+|       |       football_1796583161985.txt
+|       |       football_1796583161986.txt
+|       |       football_1796583161987.txt
+|       |       football_1796583161988.txt
+|       |       football_1796583161989.txt
+|       |       football_1796583161990.txt
+|       |       football_1796583161991.txt
+|       |       football_1796583161992.txt
+|       |       football_1796583161993.txt
+|       |       football_1796583161994.txt
+|       |       football_1796583161995.txt
+|       |       football_1796583161996.txt
+|       |       football_1796583161997.txt
+|       |       football_1796583161998.txt
+|       |       football_1796583161999.txt
+|       |       football_1796583162000.txt
+|       |       football_1796583162001.txt
+|       |       football_1796583162002.txt
+|       |       football_1796583162003.txt
+|       |       football_1796583162004.txt
+|       |       football_1796583162005.txt
+|       |       football_1796583162006.txt
+|       |       football_1796583162007.txt
+|       |       football_1796583162008.txt
+|       |       football_1796583162009.txt
+|       |       football_1796583162010.txt
+|       |       football_1796583162012.txt
+|       |       football_1796583162013.txt
+|       |       football_1796583162014.txt
+|       |       football_1796583162015.txt
+|       |       football_1796583162016.txt
+|       |       football_1796583162017.txt
+|       |       football_1796583162018.txt
+|       |       football_1796583162019.txt
+|       |       football_1796583162020.txt
+|       |       football_1796583162021.txt
+|       |       football_1796583162022.txt
+|       |       football_1796583162023.txt
+|       |       football_1796583162024.txt
+|       |       football_1796583162025.txt
+|       |       football_1796583162026.txt
+|       |       football_1796583162029.txt
+|       |       football_1796583162030.txt
+|       |       football_1796583162031.txt
+|       |       football_1796583162032.txt
+|       |       football_1796583162033.txt
+|       |       football_1796583162034.txt
+|       |       football_1796583162036.txt
+|       |       football_1796583162038.txt
+|       |       football_1796583162039.txt
+|       |       football_1796583162041.txt
+|       |       football_1796583162042.txt
+|       |       football_1796583162043.txt
+|       |       football_1796583162044.txt
+|       |       football_1796583162045.txt
+|       |       football_1796583162046.txt
+|       |       football_1796583162047.txt
+|       |       football_1796583162048.txt
+|       |       football_1796583162049.txt
+|       |       football_1796583162050.txt
+|       |       football_1796583162051.txt
+|       |       football_1796583162052.txt
+|       |       football_1796583162053.txt
+|       |       football_1796583162054.txt
+|       |       football_1796583162055.txt
+|       |       
+|       \---verified_training
+|           |   data.yaml
+|           |   
+|           +---images
+|           |   +---train
+|           |   |       football_1796583161980.jpg
+|           |   |       football_1796583161981.jpg
+|           |   |       football_1796583161982.jpg
+|           |   |       football_1796583161983.jpg
+|           |   |       football_1796583161984.jpg
+|           |   |       football_1796583161985.jpg
+|           |   |       football_1796583161986.jpg
+|           |   |       football_1796583161987.jpg
+|           |   |       football_1796583161988.jpg
+|           |   |       football_1796583161989.jpg
+|           |   |       football_1796583161990.jpg
+|           |   |       football_1796583161991.jpg
+|           |   |       football_1796583161992.jpg
+|           |   |       football_1796583161993.jpg
+|           |   |       football_1796583161994.jpg
+|           |   |       football_1796583161995.jpg
+|           |   |       football_1796583161996.jpg
+|           |   |       football_1796583161997.jpg
+|           |   |       football_1796583161998.jpg
+|           |   |       football_1796583161999.jpg
+|           |   |       football_1796583162000.jpg
+|           |   |       football_1796583162001.jpg
+|           |   |       football_1796583162002.jpg
+|           |   |       football_1796583162003.jpg
+|           |   |       football_1796583162004.jpg
+|           |   |       football_1796583162005.jpg
+|           |   |       football_1796583162006.jpg
+|           |   |       football_1796583162007.jpg
+|           |   |       football_1796583162008.jpg
+|           |   |       football_1796583162009.jpg
+|           |   |       football_1796583162010.jpg
+|           |   |       football_1796583162012.jpg
+|           |   |       football_1796583162013.jpg
+|           |   |       football_1796583162014.jpg
+|           |   |       football_1796583162015.jpg
+|           |   |       football_1796583162026.jpg
+|           |   |       football_1796583162029.jpg
+|           |   |       football_1796583162030.jpg
+|           |   |       football_1796583162031.jpg
+|           |   |       football_1796583162032.jpg
+|           |   |       football_1796583162033.jpg
+|           |   |       football_1796583162034.jpg
+|           |   |       football_1796583162038.jpg
+|           |   |       football_1796583162039.jpg
+|           |   |       football_1796583162041.jpg
+|           |   |       football_1796583162042.jpg
+|           |   |       football_1796583162043.jpg
+|           |   |       football_1796583162044.jpg
+|           |   |       football_1796583162045.jpg
+|           |   |       football_1796583162046.jpg
+|           |   |       football_1796583162052.jpg
+|           |   |       football_1796583162053.jpg
+|           |   |       football_1796583162055.jpg
+|           |   |       
+|           |   \---val
+|           |           football_1796583162016.jpg
+|           |           football_1796583162017.jpg
+|           |           football_1796583162018.jpg
+|           |           football_1796583162019.jpg
+|           |           football_1796583162020.jpg
+|           |           football_1796583162021.jpg
+|           |           football_1796583162022.jpg
+|           |           football_1796583162023.jpg
+|           |           football_1796583162024.jpg
+|           |           football_1796583162025.jpg
+|           |           football_1796583162047.jpg
+|           |           football_1796583162048.jpg
+|           |           football_1796583162049.jpg
+|           |           football_1796583162050.jpg
+|           |           football_1796583162051.jpg
+|           |           
+|           \---labels
+|               |   train.cache
+|               |   val.cache
+|               |   
+|               +---train
+|               |       football_1796583161980.txt
+|               |       football_1796583161981.txt
+|               |       football_1796583161982.txt
+|               |       football_1796583161983.txt
+|               |       football_1796583161984.txt
+|               |       football_1796583161985.txt
+|               |       football_1796583161986.txt
+|               |       football_1796583161987.txt
+|               |       football_1796583161988.txt
+|               |       football_1796583161989.txt
+|               |       football_1796583161990.txt
+|               |       football_1796583161991.txt
+|               |       football_1796583161992.txt
+|               |       football_1796583161993.txt
+|               |       football_1796583161994.txt
+|               |       football_1796583161995.txt
+|               |       football_1796583161996.txt
+|               |       football_1796583161997.txt
+|               |       football_1796583161998.txt
+|               |       football_1796583161999.txt
+|               |       football_1796583162000.txt
+|               |       football_1796583162001.txt
+|               |       football_1796583162002.txt
+|               |       football_1796583162003.txt
+|               |       football_1796583162004.txt
+|               |       football_1796583162005.txt
+|               |       football_1796583162006.txt
+|               |       football_1796583162007.txt
+|               |       football_1796583162008.txt
+|               |       football_1796583162009.txt
+|               |       football_1796583162010.txt
+|               |       football_1796583162012.txt
+|               |       football_1796583162013.txt
+|               |       football_1796583162014.txt
+|               |       football_1796583162015.txt
+|               |       football_1796583162026.txt
+|               |       football_1796583162029.txt
+|               |       football_1796583162030.txt
+|               |       football_1796583162031.txt
+|               |       football_1796583162032.txt
+|               |       football_1796583162033.txt
+|               |       football_1796583162034.txt
+|               |       football_1796583162038.txt
+|               |       football_1796583162039.txt
+|               |       football_1796583162041.txt
+|               |       football_1796583162042.txt
+|               |       football_1796583162043.txt
+|               |       football_1796583162044.txt
+|               |       football_1796583162045.txt
+|               |       football_1796583162046.txt
+|               |       football_1796583162052.txt
+|               |       football_1796583162053.txt
+|               |       football_1796583162055.txt
+|               |       
+|               \---val
+|                       football_1796583162016.txt
+|                       football_1796583162017.txt
+|                       football_1796583162018.txt
+|                       football_1796583162019.txt
+|                       football_1796583162020.txt
+|                       football_1796583162021.txt
+|                       football_1796583162022.txt
+|                       football_1796583162023.txt
+|                       football_1796583162024.txt
+|                       football_1796583162025.txt
+|                       football_1796583162047.txt
+|                       football_1796583162048.txt
+|                       football_1796583162049.txt
+|                       football_1796583162050.txt
+|                       football_1796583162051.txt
+|                       
++---detection
+|   |   orange_ball.py
+|   |   tennis_ball.py
+|   |   yolo_detector.py
+|   |   
+|   \---__pycache__
+|           detector.cpython-315.pyc
+|           orange_ball.cpython-315.pyc
+|           tennis_ball.cpython-315.pyc
+|           yolo_detector.cpython-315.pyc
+|           
++---hardware
++---models
+|   \---football_training
+|       +---first_model
+|       |   |   args.yaml
+|       |   |   BoxF1_curve.png
+|       |   |   BoxPR_curve.png
+|       |   |   BoxP_curve.png
+|       |   |   BoxR_curve.png
+|       |   |   confusion_matrix.png
+|       |   |   confusion_matrix_normalized.png
+|       |   |   labels.jpg
+|       |   |   results.csv
+|       |   |   results.png
+|       |   |   train_batch0.jpg
+|       |   |   train_batch1.jpg
+|       |   |   train_batch2.jpg
+|       |   |   val_batch0_labels.jpg
+|       |   |   val_batch0_pred.jpg
+|       |   |   
+|       |   \---weights
+|       |           best.pt
+|       |           last.pt
+|       |           
+|       \---improved_model
+|           |   args.yaml
+|           |   BoxF1_curve.png
+|           |   BoxPR_curve.png
+|           |   BoxP_curve.png
+|           |   BoxR_curve.png
+|           |   confusion_matrix.png
+|           |   confusion_matrix_normalized.png
+|           |   labels.jpg
+|           |   results.csv
+|           |   results.png
+|           |   train_batch0.jpg
+|           |   train_batch1.jpg
+|           |   train_batch2.jpg
+|           |   val_batch0_labels.jpg
+|           |   val_batch0_pred.jpg
+|           |   val_batch1_labels.jpg
+|           |   val_batch1_pred.jpg
+|           |   
+|           \---weights
+|                   best.pt
+|                   last.pt
+|                   
++---recordings
++---results
+|   \---calibration
+|           lab_orange.json
+|           
+\---testing
+    |   annotate_football.py
+    |   auto_label_football.py
+    |   calibrate_hsv.py
+    |   collect_football_dataset.py
+    |   collect_negative_images.py
+    |   retrain_football.py
+    |   rig_preview.py
+    |   test_custom_football.py
+    |   test_yolo.py
+    |   train_football.py
+    |   verify_football_labels.py
+    |   
+    \---__pycache__
+            annotate_football.cpython-315.pyc
+            auto_label_football.cpython-315.pyc
+            calibrate_hsv.cpython-315.pyc
+            collect_negative_images.cpython-315.pyc
+            retrain_football.cpython-315.pyc
+            rig_preview.cpython-315.pyc
+            test_custom_football.cpython-315.pyc
+            test_yolo.cpython-315.pyc
+            train_football.cpython-315.pyc
+            verify_football_labels.cpython-315.pyc
+            
