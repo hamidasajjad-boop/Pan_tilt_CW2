@@ -29,3 +29,5 @@ for contour in contours:
 
     cd .\PDE4446_Sensing_Control
 python main.py
+
+kalman filter helps/predicts where i am in the next frame 
