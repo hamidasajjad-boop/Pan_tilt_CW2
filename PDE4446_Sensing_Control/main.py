@@ -1,10 +1,12 @@
 
 """
 PDE4446 - Sensing and Control
-Main application
 
-Launches custom YOLO11 + Kalman
-football tracking and pan-tilt control.
+Main application for three-object tracking.
+
+1 = Football
+2 = Orange ball
+3 = Orange square
 """
 
 from control.auto_tracker import main
