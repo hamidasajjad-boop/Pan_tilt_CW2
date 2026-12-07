@@ -15,9 +15,14 @@ R = Reset simulation
 Q = Quit
 
 Simulation mode is enabled by default.
+
+Figure 13:
+Records raw detected positions and Kalman-filtered positions
+to results/report/kalman_data.csv.
 """
 
 import argparse
+import csv
 import time
 from pathlib import Path
 
@@ -84,17 +89,14 @@ class PanTiltRig:
         port=SERIAL_PORT,
         baud=BAUD_RATE
     ):
-
         self.simulation = simulation
         self.serial = None
 
         self.pan = 0.0
         self.tilt = 0.0
-
         self.ready = True
 
         if not simulation:
-
             import serial
 
             self.serial = serial.Serial(
@@ -104,35 +106,19 @@ class PanTiltRig:
             )
 
             time.sleep(2.0)
-
             self.serial.reset_input_buffer()
 
-            print(
-                f"Arduino connected: {port}"
-            )
+            print(f"Arduino connected: {port}")
 
         else:
-
-            print(
-                "SIMULATION MODE - Arduino disabled"
-            )
+            print("SIMULATION MODE - Arduino disabled")
 
     def send(self, pan, tilt):
 
-        pan = clamp(
-            pan,
-            -PAN_LIMIT,
-            PAN_LIMIT
-        )
-
-        tilt = clamp(
-            tilt,
-            -TILT_LIMIT,
-            TILT_LIMIT
-        )
+        pan = clamp(pan, -PAN_LIMIT, PAN_LIMIT)
+        tilt = clamp(tilt, -TILT_LIMIT, TILT_LIMIT)
 
         if self.simulation:
-
             self.pan = pan
             self.tilt = tilt
 
@@ -140,68 +126,47 @@ class PanTiltRig:
                 f"[SIM] Pan={pan:.3f} "
                 f"Tilt={tilt:.3f}"
             )
-
             return True
 
         if self.serial is None:
             return False
 
         try:
-
-            command = (
-                f"{pan:.3f} {tilt:.3f}\n"
-            )
+            command = f"{pan:.3f} {tilt:.3f}\n"
 
             self.serial.write(
                 command.encode("ascii")
             )
 
-            deadline = (
-                time.monotonic()
-                + ACK_TIMEOUT
-            )
+            deadline = time.monotonic() + ACK_TIMEOUT
 
             while time.monotonic() < deadline:
 
                 response = (
                     self.serial.readline()
-                    .decode(
-                        "ascii",
-                        errors="ignore"
-                    )
+                    .decode("ascii", errors="ignore")
                     .strip()
                 )
 
                 if response == "OK":
-
                     self.pan = pan
                     self.tilt = tilt
-
                     self.ready = True
-
                     return True
 
             self.ready = False
-
-            print(
-                "Arduino ACK timeout"
-            )
-
+            print("Arduino ACK timeout")
             return False
 
         except Exception as error:
-
             self.ready = False
 
             print(
-                f"Arduino communication error: "
-                f"{error}"
+                f"Arduino communication error: {error}"
             )
-
             return False
 
     def close(self):
-
         if self.serial is not None:
             self.serial.close()
 
@@ -219,18 +184,15 @@ def create_kalman():
     )
 
     kalman.processNoiseCov = (
-        np.eye(4, dtype=np.float32)
-        * 0.03
+        np.eye(4, dtype=np.float32) * 0.03
     )
 
     kalman.measurementNoiseCov = (
-        np.eye(2, dtype=np.float32)
-        * 10
+        np.eye(2, dtype=np.float32) * 10
     )
 
     kalman.errorCovPost = (
-        np.eye(4, dtype=np.float32)
-        * 100
+        np.eye(4, dtype=np.float32) * 100
     )
 
     return kalman
@@ -239,32 +201,23 @@ def create_kalman():
 class TargetTracker:
 
     def __init__(self):
-
         self.reset()
 
     def reset(self):
 
         self.kalman = create_kalman()
-
         self.initialized = False
-
         self.last_seen = 0.0
-
         self.last_size = (40, 40)
 
-    def update(
-        self,
-        candidates,
-        now,
-        dt
-    ):
+    def update(self, candidates, now, dt):
         """
         candidates:
             List of (confidence, cx, cy, w, h)
 
         Returns:
-            (status, raw_position,
-             filtered_position, box_size)
+            status, raw_position,
+            filtered_position, box_size
         """
 
         self.kalman.transitionMatrix = np.array(
@@ -281,9 +234,7 @@ class TargetTracker:
 
         if self.initialized:
 
-            predicted_state = (
-                self.kalman.predict()
-            )
+            predicted_state = self.kalman.predict()
 
             prediction = (
                 float(predicted_state[0, 0]),
@@ -308,16 +259,11 @@ class TargetTracker:
                     for candidate in candidates
                     if (
                         (
-                            candidate[1]
-                            - prediction[0]
-                        ) ** 2
-                        +
-                        (
-                            candidate[2]
-                            - prediction[1]
-                        ) ** 2
-                    ) ** 0.5
-                    <= MAX_ASSOCIATION_DISTANCE
+                            (candidate[1] - prediction[0]) ** 2
+                            + (candidate[2] - prediction[1]) ** 2
+                        ) ** 0.5
+                        <= MAX_ASSOCIATION_DISTANCE
+                    )
                 ]
 
                 if nearby:
@@ -334,7 +280,6 @@ class TargetTracker:
             raw_position = (cx, cy)
 
             self.last_size = (w, h)
-
             self.last_seen = now
 
             if not self.initialized:
@@ -366,10 +311,8 @@ class TargetTracker:
                     dtype=np.float32
                 )
 
-                corrected = (
-                    self.kalman.correct(
-                        measurement
-                    )
+                corrected = self.kalman.correct(
+                    measurement
                 )
 
                 filtered_position = (
@@ -378,29 +321,22 @@ class TargetTracker:
                 )
 
                 error = (
-                    (
-                        filtered_position[0] - cx
-                    ) ** 2
-                    +
-                    (
-                        filtered_position[1] - cy
-                    ) ** 2
+                    (filtered_position[0] - cx) ** 2
+                    + (filtered_position[1] - cy) ** 2
                 ) ** 0.5
 
                 if error > MAX_FILTER_ERROR:
 
                     self.kalman = create_kalman()
 
-                    self.kalman.statePost = (
-                        np.array(
-                            [
-                                [float(cx)],
-                                [float(cy)],
-                                [0],
-                                [0]
-                            ],
-                            dtype=np.float32
-                        )
+                    self.kalman.statePost = np.array(
+                        [
+                            [float(cx)],
+                            [float(cy)],
+                            [0],
+                            [0]
+                        ],
+                        dtype=np.float32
                     )
 
                     filtered_position = (
@@ -418,8 +354,7 @@ class TargetTracker:
         if (
             self.initialized
             and prediction is not None
-            and now - self.last_seen
-            <= MAX_LOST_SECONDS
+            and now - self.last_seen <= MAX_LOST_SECONDS
         ):
 
             return (
@@ -439,10 +374,7 @@ class TargetTracker:
         )
 
 
-def detect_hsv_target(
-    frame,
-    detector
-):
+def detect_hsv_target(frame, detector):
 
     detection, mask = detector(frame)
 
@@ -450,12 +382,9 @@ def detect_hsv_target(
         return [], None, mask
 
     centroid, contour = detection
-
     cx, cy = centroid
 
-    x, y, w, h = cv2.boundingRect(
-        contour
-    )
+    x, y, w, h = cv2.boundingRect(contour)
 
     candidates = [
         (
@@ -470,10 +399,7 @@ def detect_hsv_target(
     return candidates, contour, mask
 
 
-def detect_football(
-    frame,
-    model
-):
+def detect_football(frame, model):
 
     results = model.predict(
         source=frame,
@@ -491,9 +417,7 @@ def detect_football(
 
         for box in result.boxes:
 
-            confidence = float(
-                box.conf[0]
-            )
+            confidence = float(box.conf[0])
 
             x1, y1, x2, y2 = (
                 box.xyxy[0]
@@ -548,10 +472,7 @@ def draw_target_box(
     cv2.putText(
         frame,
         label,
-        (
-            x1,
-            max(20, y1 - 8)
-        ),
+        (x1, max(20, y1 - 8)),
         cv2.FONT_HERSHEY_SIMPLEX,
         0.55,
         color,
@@ -586,10 +507,7 @@ def draw_interface(
         2
     )
 
-    mode_text = (
-        f"TARGET: "
-        f"{TARGET_NAMES[target_mode]}"
-    )
+    mode_text = f"TARGET: {TARGET_NAMES[target_mode]}"
 
     cv2.putText(
         frame,
@@ -711,15 +629,11 @@ def main():
         if not MODEL_PATH.exists():
 
             raise FileNotFoundError(
-                f"Football model not found: "
-                f"{MODEL_PATH}"
+                f"Football model not found: {MODEL_PATH}"
             )
 
         from ultralytics import YOLO
-
-        model = YOLO(
-            str(MODEL_PATH)
-        )
+        model = YOLO(str(MODEL_PATH))
 
     cap = cv2.VideoCapture(
         args.camera,
@@ -753,16 +667,59 @@ def main():
         )
 
     try:
+
         rig = PanTiltRig(
             simulation=not args.hardware,
             port=args.port,
             baud=args.baud
         )
+
     except Exception:
         cap.release()
         raise
 
     tracker = TargetTracker()
+
+    # ============================================
+    # FIGURE 13 - KALMAN DATA LOGGING
+    # ============================================
+
+    log_path = (
+        ROOT
+        / "results"
+        / "report"
+        / "kalman_data.csv"
+    )
+
+    log_path.parent.mkdir(
+        parents=True,
+        exist_ok=True
+    )
+
+    log_file = open(
+        log_path,
+        "w",
+        newline="",
+        encoding="utf-8"
+    )
+
+    log_writer = csv.writer(log_file)
+
+    log_writer.writerow(
+        [
+            "time",
+            "raw_x",
+            "raw_y",
+            "kalman_x",
+            "kalman_y"
+        ]
+    )
+
+    start_time = time.monotonic()
+
+    print(f"Kalman logging enabled: {log_path}")
+
+    # ============================================
 
     target_mode = args.target
 
@@ -797,21 +754,21 @@ def main():
             contour = None
             mask = None
 
+            # ====================================
+            # OBJECT DETECTION
+            # ====================================
+
             if target_mode == 1:
 
                 if model is None:
 
                     if not MODEL_PATH.exists():
-                        print(
-                            "Football model missing"
-                        )
+                        print("Football model missing")
                         continue
 
                     from ultralytics import YOLO
 
-                    model = YOLO(
-                        str(MODEL_PATH)
-                    )
+                    model = YOLO(str(MODEL_PATH))
 
                 candidates = detect_football(
                     frame,
@@ -836,6 +793,10 @@ def main():
                     )
                 )
 
+            # ====================================
+            # KALMAN FILTER UPDATE
+            # ====================================
+
             (
                 status,
                 raw_position,
@@ -847,7 +808,29 @@ def main():
                 dt
             )
 
-            # Green: actual detector output
+            # ====================================
+            # FIGURE 13 - SAVE REAL MEASUREMENTS
+            # ====================================
+
+            if (
+                raw_position is not None
+                and filtered_position is not None
+            ):
+
+                log_writer.writerow(
+                    [
+                        round(now - start_time, 3),
+                        raw_position[0],
+                        raw_position[1],
+                        filtered_position[0],
+                        filtered_position[1]
+                    ]
+                )
+
+            # ====================================
+            # DRAW RAW DETECTION - GREEN
+            # ====================================
+
             if raw_position is not None:
 
                 if contour is not None:
@@ -879,8 +862,11 @@ def main():
                     -1
                 )
 
-            # Blue: Kalman filtered
-            # Yellow: temporarily estimated
+            # ====================================
+            # DRAW KALMAN FILTER - BLUE
+            # ESTIMATED POSITION - YELLOW
+            # ====================================
+
             if filtered_position is not None:
 
                 if status == "DETECTED":
@@ -912,8 +898,10 @@ def main():
                     -1
                 )
 
-            # Move pan-tilt only when
-            # a target is actually detected.
+            # ====================================
+            # PAN-TILT CONTROLLER
+            # ====================================
+
             if (
                 tracking_enabled
                 and status == "DETECTED"
@@ -926,21 +914,17 @@ def main():
                     >= COMMAND_INTERVAL
                 ):
 
-                    height, width = (
-                        frame.shape[:2]
-                    )
+                    height, width = frame.shape[:2]
 
                     center_x = width / 2
                     center_y = height / 2
 
                     error_x = (
-                        filtered_position[0]
-                        - center_x
+                        filtered_position[0] - center_x
                     ) / center_x
 
                     error_y = (
-                        filtered_position[1]
-                        - center_y
+                        filtered_position[1] - center_y
                     ) / center_y
 
                     if abs(error_x) < DEAD_ZONE:
@@ -976,15 +960,19 @@ def main():
                         or tilt_step != 0.0
                     ):
 
-                        success = rig.send(
+                        command_success = rig.send(
                             new_pan,
                             new_tilt
                         )
 
-                        if not success:
+                        if not command_success:
                             tracking_enabled = False
 
                     last_command_time = now
+
+            # ====================================
+            # DISPLAY INTERFACE
+            # ====================================
 
             draw_interface(
                 frame,
@@ -1011,11 +999,13 @@ def main():
             else:
 
                 try:
-                    cv2.destroyWindow(
-                        "HSV Mask"
-                    )
+                    cv2.destroyWindow("HSV Mask")
                 except cv2.error:
                     pass
+
+            # ====================================
+            # KEYBOARD CONTROLS
+            # ====================================
 
             key = cv2.waitKey(1) & 0xFF
 
@@ -1028,9 +1018,7 @@ def main():
                 ord("3")
             ):
 
-                new_mode = int(
-                    chr(key)
-                )
+                new_mode = int(chr(key))
 
                 if new_mode != target_mode:
 
@@ -1062,28 +1050,21 @@ def main():
             elif key == ord("x"):
 
                 tracking_enabled = False
-
                 print("Tracking STOPPED")
 
             elif key == ord("f"):
 
                 pan_sign *= -1
-
                 tracking_enabled = False
 
-                print(
-                    "Pan direction reversed"
-                )
+                print("Pan direction reversed")
 
             elif key == ord("v"):
 
                 tilt_sign *= -1
-
                 tracking_enabled = False
 
-                print(
-                    "Tilt direction reversed"
-                )
+                print("Tilt direction reversed")
 
             elif key == ord("r"):
 
@@ -1107,11 +1088,16 @@ def main():
 
     finally:
 
+        # Close the CSV safely when Q is pressed.
+        log_file.close()
+
         cap.release()
-
         cv2.destroyAllWindows()
-
         rig.close()
+
+        print(f"Kalman data saved to: {log_path}")
+        print("FULL CSV PATH:", log_path.resolve(), flush=True)
+        print("CSV EXISTS:", log_path.exists(), flush=True)
 
 
 if __name__ == "__main__":
