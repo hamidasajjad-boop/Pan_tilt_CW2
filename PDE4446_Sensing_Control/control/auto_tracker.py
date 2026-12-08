@@ -1,33 +1,45 @@
 
 """
 PDE4446 - Sensing and Control
-Multi-object detection and pan-tilt tracking
+Real-Time Multi-Object Detection and Pan-Tilt Tracking
 
-1 = Football (YOLO)
-2 = Orange ball (HSV)
-3 = Orange square (HSV)
+Targets:
+    1 = Football (YOLO11)
+    2 = Orange Tennis Ball (HSV)
+    3 = Orange Square (HSV)
 
-A = Start/pause tracking
-X = Stop tracking
-F = Reverse pan
-V = Reverse tilt
-R = Reset simulation
-Q = Quit
+Display:
+    Left  = Live camera + detection + Kalman tracking
+    Right = Object mask
+
+Football:
+    YOLO bounding-box mask (not pixel segmentation)
+
+Tennis Ball and Square:
+    HSV segmentation mask
+
+Controls:
+    1 / 2 / 3 = Switch target
+    A = Start / Pause tracking
+    X = Stop tracking
+    F = Reverse pan
+    V = Reverse tilt
+    R = Reset simulation
+    Q = Quit
 
 Simulation mode is enabled by default.
-Use --hardware to connect to Arduino.
 
-Data collected:
-- Kalman raw/filtered positions (Figure 13)
-- FPS for each target (Figure 15)
-- Pan/tilt commands (Figure 16)
+CSV logging:
+    Timestamped Kalman data
+    Timestamped performance data
 
-Every run creates new CSV files to preserve previous data.
+Existing CSV files are preserved.
 """
 
 import argparse
 import csv
 import time
+
 from datetime import datetime
 from pathlib import Path
 
@@ -39,7 +51,7 @@ from detection.orange_square import detect_orange_square
 
 
 # ============================================================
-# PROJECT SETTINGS
+# PROJECT CONFIGURATION
 # ============================================================
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -81,9 +93,11 @@ TILT_LIMIT = 0.40
 COMMAND_INTERVAL = 0.12
 ACK_TIMEOUT = 0.30
 
+WINDOW_NAME = "PDE4446 - Multi-Object Tracking"
+
 TARGET_NAMES = {
     1: "FOOTBALL",
-    2: "ORANGE BALL",
+    2: "ORANGE TENNIS BALL",
     3: "ORANGE SQUARE",
 }
 
@@ -104,6 +118,7 @@ class PanTiltRig:
         port=SERIAL_PORT,
         baud=BAUD_RATE
     ):
+
         self.simulation = simulation
         self.serial = None
 
@@ -111,7 +126,12 @@ class PanTiltRig:
         self.tilt = 0.0
         self.ready = True
 
-        if not simulation:
+        if simulation:
+
+            print("SIMULATION MODE - Arduino disabled")
+
+        else:
+
             import serial
 
             self.serial = serial.Serial(
@@ -125,15 +145,22 @@ class PanTiltRig:
 
             print(f"Arduino connected: {port}")
 
-        else:
-            print("SIMULATION MODE - Arduino disabled")
-
     def send(self, pan, tilt):
 
-        pan = clamp(pan, -PAN_LIMIT, PAN_LIMIT)
-        tilt = clamp(tilt, -TILT_LIMIT, TILT_LIMIT)
+        pan = clamp(
+            pan,
+            -PAN_LIMIT,
+            PAN_LIMIT
+        )
+
+        tilt = clamp(
+            tilt,
+            -TILT_LIMIT,
+            TILT_LIMIT
+        )
 
         if self.simulation:
+
             self.pan = pan
             self.tilt = tilt
 
@@ -148,36 +175,57 @@ class PanTiltRig:
             return False
 
         try:
+
             command = f"{pan:.3f} {tilt:.3f}\n"
 
-            self.serial.write(command.encode("ascii"))
+            self.serial.write(
+                command.encode("ascii")
+            )
 
-            deadline = time.monotonic() + ACK_TIMEOUT
+            deadline = (
+                time.monotonic()
+                + ACK_TIMEOUT
+            )
 
             while time.monotonic() < deadline:
 
                 response = (
                     self.serial.readline()
-                    .decode("ascii", errors="ignore")
+                    .decode(
+                        "ascii",
+                        errors="ignore"
+                    )
                     .strip()
                 )
 
                 if response == "OK":
+
                     self.pan = pan
                     self.tilt = tilt
+
                     self.ready = True
+
                     return True
 
             self.ready = False
+
             print("Arduino ACK timeout")
+
             return False
 
         except Exception as error:
+
             self.ready = False
-            print(f"Arduino communication error: {error}")
+
+            print(
+                "Arduino communication error:",
+                error
+            )
+
             return False
 
     def close(self):
+
         if self.serial is not None:
             self.serial.close()
 
@@ -190,10 +238,6 @@ def create_kalman():
 
     kalman = cv2.KalmanFilter(4, 2)
 
-    kalman.transitionMatrix = np.eye(
-        4, dtype=np.float32
-    )
-
     kalman.measurementMatrix = np.array(
         [
             [1, 0, 0, 0],
@@ -203,15 +247,18 @@ def create_kalman():
     )
 
     kalman.processNoiseCov = (
-        np.eye(4, dtype=np.float32) * 0.03
+        np.eye(4, dtype=np.float32)
+        * 0.03
     )
 
     kalman.measurementNoiseCov = (
-        np.eye(2, dtype=np.float32) * 10
+        np.eye(2, dtype=np.float32)
+        * 10
     )
 
     kalman.errorCovPost = (
-        np.eye(4, dtype=np.float32) * 100
+        np.eye(4, dtype=np.float32)
+        * 100
     )
 
     return kalman
@@ -223,9 +270,12 @@ class TargetTracker:
         self.reset()
 
     def reset(self):
+
         self.kalman = create_kalman()
+
         self.initialized = False
         self.last_seen = 0.0
+
         self.last_size = (40, 40)
 
     def update(self, candidates, now, dt):
@@ -243,7 +293,10 @@ class TargetTracker:
         prediction = None
 
         if self.initialized:
-            predicted_state = self.kalman.predict()
+
+            predicted_state = (
+                self.kalman.predict()
+            )
 
             prediction = (
                 float(predicted_state[0, 0]),
@@ -255,22 +308,38 @@ class TargetTracker:
         if candidates:
 
             if not self.initialized:
+
                 selected = max(
                     candidates,
                     key=lambda item: item[0]
                 )
 
             else:
-                nearby = [
-                    candidate
-                    for candidate in candidates
+
+                nearby = []
+
+                for candidate in candidates:
+
+                    distance = (
+                        (
+                            candidate[1]
+                            - prediction[0]
+                        ) ** 2
+                        +
+                        (
+                            candidate[2]
+                            - prediction[1]
+                        ) ** 2
+                    ) ** 0.5
+
                     if (
-                        (candidate[1] - prediction[0]) ** 2
-                        + (candidate[2] - prediction[1]) ** 2
-                    ) ** 0.5 <= MAX_ASSOCIATION_DISTANCE
-                ]
+                        distance
+                        <= MAX_ASSOCIATION_DISTANCE
+                    ):
+                        nearby.append(candidate)
 
                 if nearby:
+
                     selected = max(
                         nearby,
                         key=lambda item: item[0]
@@ -298,7 +367,11 @@ class TargetTracker:
                 )
 
                 self.initialized = True
-                filtered_position = (float(cx), float(cy))
+
+                filtered_position = (
+                    float(cx),
+                    float(cy)
+                )
 
             else:
 
@@ -310,7 +383,11 @@ class TargetTracker:
                     dtype=np.float32
                 )
 
-                corrected = self.kalman.correct(measurement)
+                corrected = (
+                    self.kalman.correct(
+                        measurement
+                    )
+                )
 
                 filtered_position = (
                     float(corrected[0, 0]),
@@ -318,8 +395,15 @@ class TargetTracker:
                 )
 
                 error = (
-                    (filtered_position[0] - cx) ** 2
-                    + (filtered_position[1] - cy) ** 2
+                    (
+                        filtered_position[0]
+                        - cx
+                    ) ** 2
+                    +
+                    (
+                        filtered_position[1]
+                        - cy
+                    ) ** 2
                 ) ** 0.5
 
                 if error > MAX_FILTER_ERROR:
@@ -336,7 +420,10 @@ class TargetTracker:
                         dtype=np.float32
                     )
 
-                    filtered_position = (float(cx), float(cy))
+                    filtered_position = (
+                        float(cx),
+                        float(cy)
+                    )
 
             return (
                 "DETECTED",
@@ -348,8 +435,10 @@ class TargetTracker:
         if (
             self.initialized
             and prediction is not None
-            and now - self.last_seen <= MAX_LOST_SECONDS
+            and now - self.last_seen
+            <= MAX_LOST_SECONDS
         ):
+
             return (
                 "ESTIMATED",
                 None,
@@ -379,9 +468,12 @@ def detect_hsv_target(frame, detector):
         return [], None, mask
 
     centroid, contour = detection
+
     cx, cy = centroid
 
-    x, y, w, h = cv2.boundingRect(contour)
+    x, y, w, h = cv2.boundingRect(
+        contour
+    )
 
     candidates = [
         (
@@ -418,10 +510,14 @@ def detect_football(frame, model):
 
         for box in result.boxes:
 
-            confidence = float(box.conf[0])
+            confidence = float(
+                box.conf[0]
+            )
 
             x1, y1, x2, y2 = (
-                box.xyxy[0].cpu().numpy()
+                box.xyxy[0]
+                .cpu()
+                .numpy()
             )
 
             cx = (x1 + x2) / 2
@@ -431,7 +527,13 @@ def detect_football(frame, model):
             h = y2 - y1
 
             candidates.append(
-                (confidence, cx, cy, w, h)
+                (
+                    confidence,
+                    float(cx),
+                    float(cy),
+                    float(w),
+                    float(h)
+                )
             )
 
     return candidates
@@ -441,7 +543,13 @@ def detect_football(frame, model):
 # DRAW DETECTION BOX
 # ============================================================
 
-def draw_target_box(frame, position, size, color, label):
+def draw_target_box(
+    frame,
+    position,
+    size,
+    color,
+    label
+):
 
     cx, cy = position
     w, h = size
@@ -460,12 +568,16 @@ def draw_target_box(frame, position, size, color, label):
         2
     )
 
+    # Keep labels above the detection box.
     cv2.putText(
         frame,
         label,
-        (x1, max(20, y1 - 8)),
+        (
+            max(0, x1),
+            max(18, y1 - 10)
+        ),
         cv2.FONT_HERSHEY_SIMPLEX,
-        0.55,
+        0.5,
         color,
         2
     )
@@ -487,7 +599,10 @@ def draw_interface(
 
     height, width = frame.shape[:2]
 
-    center = (width // 2, height // 2)
+    center = (
+        width // 2,
+        height // 2
+    )
 
     cv2.drawMarker(
         frame,
@@ -524,19 +639,44 @@ def draw_interface(
         else "TRACKING: PAUSED"
     )
 
+    tracking_color = (
+        (0, 255, 0)
+        if tracking_enabled
+        else (0, 255, 255)
+    )
+
     cv2.putText(
         frame,
         tracking_text,
         (15, 82),
         cv2.FONT_HERSHEY_SIMPLEX,
         0.6,
-        (0, 255, 0) if tracking_enabled else (0, 255, 255),
+        tracking_color,
+        2
+    )
+
+    mode_text = (
+        "SIMULATION"
+        if rig.simulation
+        else "ARDUINO HARDWARE"
+    )
+
+    cv2.putText(
+        frame,
+        mode_text,
+        (15, 110),
+        cv2.FONT_HERSHEY_SIMPLEX,
+        0.55,
+        (255, 255, 0),
         2
     )
 
     cv2.putText(
         frame,
-        f"Pan: {rig.pan:.3f}  Tilt: {rig.tilt:.3f}",
+        (
+            f"Pan: {rig.pan:.3f}  "
+            f"Tilt: {rig.tilt:.3f}"
+        ),
         (15, height - 68),
         cv2.FONT_HERSHEY_SIMPLEX,
         0.55,
@@ -546,7 +686,10 @@ def draw_interface(
 
     cv2.putText(
         frame,
-        f"Pan sign: {pan_sign:+d}  Tilt sign: {tilt_sign:+d}",
+        (
+            f"Pan sign: {pan_sign:+d}  "
+            f"Tilt sign: {tilt_sign:+d}"
+        ),
         (15, height - 44),
         cv2.FONT_HERSHEY_SIMPLEX,
         0.45,
@@ -563,6 +706,198 @@ def draw_interface(
         (255, 255, 255),
         1
     )
+
+
+# ============================================================
+# CREATE OBJECT MASK
+# ============================================================
+
+def create_object_mask(
+    frame,
+    target_mode,
+    hsv_mask,
+    raw_position,
+    box_size
+):
+    """
+    Creates the mask shown on the right.
+
+    Football:
+        White rectangle based on YOLO detection.
+
+    Tennis ball / square:
+        Original HSV segmentation mask.
+
+    A blank mask is displayed when no target is
+    detected or no segmentation is available.
+    """
+
+    height, width = frame.shape[:2]
+
+    object_mask = np.zeros(
+        (height, width),
+        dtype=np.uint8
+    )
+
+    if target_mode == 1:
+
+        # YOLO football mask.
+        # Use the selected detection from the tracker.
+
+        if (
+            raw_position is not None
+            and box_size is not None
+        ):
+
+            cx, cy = raw_position
+            w, h = box_size
+
+            x1 = int(cx - w / 2)
+            y1 = int(cy - h / 2)
+
+            x2 = int(cx + w / 2)
+            y2 = int(cy + h / 2)
+
+            x1 = clamp(x1, 0, width - 1)
+            x2 = clamp(x2, 0, width - 1)
+
+            y1 = clamp(y1, 0, height - 1)
+            y2 = clamp(y2, 0, height - 1)
+
+            if x2 > x1 and y2 > y1:
+
+                cv2.rectangle(
+                    object_mask,
+                    (x1, y1),
+                    (x2, y2),
+                    255,
+                    -1
+                )
+
+    else:
+
+        # Actual HSV mask for orange ball / square.
+
+        if hsv_mask is not None:
+
+            if len(hsv_mask.shape) == 3:
+
+                object_mask = cv2.cvtColor(
+                    hsv_mask,
+                    cv2.COLOR_BGR2GRAY
+                )
+
+            else:
+
+                object_mask = hsv_mask.copy()
+
+            object_mask = cv2.resize(
+                object_mask,
+                (width, height),
+                interpolation=cv2.INTER_NEAREST
+            )
+
+    return object_mask
+
+
+# ============================================================
+# COMBINED CAMERA + MASK WINDOW
+# ============================================================
+
+def create_combined_display(
+    frame,
+    object_mask,
+    target_mode
+):
+    """
+    One OpenCV window with two panels.
+
+    Left:
+        Camera + detection + Kalman tracking.
+
+    Right:
+        HSV mask or YOLO bounding-box mask.
+
+    Both panels remain visible when targets change.
+    """
+
+    height, width = frame.shape[:2]
+
+    # Ensure mask is grayscale.
+    if len(object_mask.shape) == 3:
+
+        object_mask = cv2.cvtColor(
+            object_mask,
+            cv2.COLOR_BGR2GRAY
+        )
+
+    # Convert grayscale mask to BGR.
+    mask_display = cv2.cvtColor(
+        object_mask,
+        cv2.COLOR_GRAY2BGR
+    )
+
+    mask_display = cv2.resize(
+        mask_display,
+        (width, height)
+    )
+
+    # Panel headers.
+    header_height = 45
+
+    header = np.zeros(
+        (header_height, width * 2, 3),
+        dtype=np.uint8
+    )
+
+    cv2.putText(
+        header,
+        "LIVE CAMERA + KALMAN",
+        (20, 30),
+        cv2.FONT_HERSHEY_SIMPLEX,
+        0.65,
+        (255, 255, 255),
+        2
+    )
+
+    if target_mode == 1:
+
+        mask_title = "YOLO BOUNDING-BOX MASK"
+
+    else:
+
+        mask_title = "HSV SEGMENTATION MASK"
+
+    cv2.putText(
+        header,
+        mask_title,
+        (width + 20, 30),
+        cv2.FONT_HERSHEY_SIMPLEX,
+        0.65,
+        (255, 255, 255),
+        2
+    )
+
+    # Place both panels side by side.
+    combined = np.hstack(
+        (frame, mask_display)
+    )
+
+    # Add header.
+    combined = np.vstack(
+        (header, combined)
+    )
+
+    # Separator between camera and mask.
+    cv2.line(
+        combined,
+        (width, 0),
+        (width, combined.shape[0]),
+        (100, 100, 100),
+        2
+    )
+
+    return combined
 
 
 # ============================================================
@@ -605,17 +940,29 @@ def main():
 
     args = parser.parse_args()
 
+    # ========================================================
+    # LOAD YOLO MODEL IF NEEDED
+    # ========================================================
+
     model = None
 
     if args.target == 1:
 
         if not MODEL_PATH.exists():
+
             raise FileNotFoundError(
                 f"Football model not found: {MODEL_PATH}"
             )
 
         from ultralytics import YOLO
-        model = YOLO(str(MODEL_PATH))
+
+        model = YOLO(
+            str(MODEL_PATH)
+        )
+
+    # ========================================================
+    # OPEN CAMERA
+    # ========================================================
 
     cap = cv2.VideoCapture(
         args.camera,
@@ -627,14 +974,33 @@ def main():
         cv2.VideoWriter_fourcc(*"MJPG")
     )
 
-    cap.set(cv2.CAP_PROP_FRAME_WIDTH, CAMERA_WIDTH)
-    cap.set(cv2.CAP_PROP_FRAME_HEIGHT, CAMERA_HEIGHT)
-    cap.set(cv2.CAP_PROP_BUFFERSIZE, 1)
+    cap.set(
+        cv2.CAP_PROP_FRAME_WIDTH,
+        CAMERA_WIDTH
+    )
+
+    cap.set(
+        cv2.CAP_PROP_FRAME_HEIGHT,
+        CAMERA_HEIGHT
+    )
+
+    cap.set(
+        cv2.CAP_PROP_BUFFERSIZE,
+        1
+    )
 
     if not cap.isOpened():
-        raise RuntimeError("Camera could not be opened")
+
+        raise RuntimeError(
+            "Camera could not be opened"
+        )
+
+    # ========================================================
+    # INITIALISE PAN-TILT RIG
+    # ========================================================
 
     try:
+
         rig = PanTiltRig(
             simulation=not args.hardware,
             port=args.port,
@@ -642,32 +1008,37 @@ def main():
         )
 
     except Exception:
+
         cap.release()
         raise
 
     tracker = TargetTracker()
 
     # ========================================================
-    # DATA LOGGING - PRESERVE PREVIOUS EXPERIMENTS
+    # CREATE UNIQUE CSV FILES
     # ========================================================
 
-    REPORT_DIR.mkdir(parents=True, exist_ok=True)
+    REPORT_DIR.mkdir(
+        parents=True,
+        exist_ok=True
+    )
 
-    # Each run gets a unique filename.
-    # Existing performance_data.csv and kalman_data.csv
-    # will NOT be overwritten.
-
-    run_id = datetime.now().strftime("%Y%m%d_%H%M%S_%f")
+    run_id = datetime.now().strftime(
+        "%Y%m%d_%H%M%S_%f"
+    )
 
     kalman_path = (
-        REPORT_DIR / f"kalman_data_{run_id}.csv"
+        REPORT_DIR
+        / f"kalman_data_{run_id}.csv"
     )
 
     performance_path = (
-        REPORT_DIR / f"performance_data_{run_id}.csv"
+        REPORT_DIR
+        / f"performance_data_{run_id}.csv"
     )
 
-    kalman_file = open(
+    # Exclusive creation prevents overwriting.
+    log_file = open(
         kalman_path,
         "x",
         newline="",
@@ -681,9 +1052,15 @@ def main():
         encoding="utf-8"
     )
 
-    kalman_writer = csv.writer(kalman_file)
+    log_writer = csv.writer(
+        log_file
+    )
 
-    kalman_writer.writerow(
+    performance_writer = csv.writer(
+        performance_file
+    )
+
+    log_writer.writerow(
         [
             "time",
             "raw_x",
@@ -692,8 +1069,6 @@ def main():
             "kalman_y"
         ]
     )
-
-    performance_writer = csv.writer(performance_file)
 
     performance_writer.writerow(
         [
@@ -708,14 +1083,20 @@ def main():
 
     start_time = time.monotonic()
 
-    print(f"Kalman logging enabled: {kalman_path}")
-    print(f"Performance logging enabled: {performance_path}")
+    print(
+        f"Kalman data: {kalman_path}"
+    )
+
+    print(
+        f"Performance data: {performance_path}"
+    )
 
     # ========================================================
     # TRACKING SETTINGS
     # ========================================================
 
     target_mode = args.target
+
     tracking_enabled = False
 
     pan_sign = 1
@@ -723,6 +1104,19 @@ def main():
 
     last_command_time = 0.0
     previous_time = time.monotonic()
+
+    cv2.namedWindow(
+        WINDOW_NAME,
+        cv2.WINDOW_NORMAL
+    )
+
+    # Combined image size is 1280 x 525.
+    # Initial window size is reduced for laptop screens.
+    cv2.resizeWindow(
+        WINDOW_NAME,
+        1100,
+        460
+    )
 
     try:
 
@@ -733,7 +1127,11 @@ def main():
             success, frame = cap.read()
 
             if not success:
-                print("Camera frame unavailable")
+
+                print(
+                    "Camera frame unavailable"
+                )
+
                 break
 
             now = time.monotonic()
@@ -747,7 +1145,7 @@ def main():
             previous_time = now
 
             contour = None
-            mask = None
+            hsv_mask = None
 
             # ================================================
             # OBJECT DETECTION
@@ -758,24 +1156,42 @@ def main():
                 if model is None:
 
                     if not MODEL_PATH.exists():
-                        print("Football model missing")
+
+                        print(
+                            "Football model missing"
+                        )
+
                         break
 
                     from ultralytics import YOLO
-                    model = YOLO(str(MODEL_PATH))
 
-                candidates = detect_football(frame, model)
+                    model = YOLO(
+                        str(MODEL_PATH)
+                    )
+
+                candidates = detect_football(
+                    frame,
+                    model
+                )
 
             elif target_mode == 2:
 
-                candidates, contour, mask = detect_hsv_target(
+                (
+                    candidates,
+                    contour,
+                    hsv_mask
+                ) = detect_hsv_target(
                     frame,
                     detect_orange_ball
                 )
 
             else:
 
-                candidates, contour, mask = detect_hsv_target(
+                (
+                    candidates,
+                    contour,
+                    hsv_mask
+                ) = detect_hsv_target(
                     frame,
                     detect_orange_square
                 )
@@ -796,7 +1212,7 @@ def main():
             )
 
             # ================================================
-            # FIGURE 13 - KALMAN DATA
+            # SAVE KALMAN DATA
             # ================================================
 
             if (
@@ -804,9 +1220,12 @@ def main():
                 and filtered_position is not None
             ):
 
-                kalman_writer.writerow(
+                log_writer.writerow(
                     [
-                        round(now - start_time, 3),
+                        round(
+                            now - start_time,
+                            3
+                        ),
                         raw_position[0],
                         raw_position[1],
                         filtered_position[0],
@@ -815,7 +1234,19 @@ def main():
                 )
 
             # ================================================
-            # RAW DETECTION - GREEN
+            # CREATE MASK FOR CURRENT OBJECT
+            # ================================================
+
+            object_mask = create_object_mask(
+                frame,
+                target_mode,
+                hsv_mask,
+                raw_position,
+                box_size
+            )
+
+            # ================================================
+            # DRAW RAW DETECTION
             # ================================================
 
             if raw_position is not None:
@@ -841,8 +1272,12 @@ def main():
                 cv2.circle(
                     frame,
                     (
-                        round(raw_position[0]),
-                        round(raw_position[1])
+                        round(
+                            raw_position[0]
+                        ),
+                        round(
+                            raw_position[1]
+                        )
                     ),
                     5,
                     (0, 255, 0),
@@ -850,15 +1285,18 @@ def main():
                 )
 
             # ================================================
-            # KALMAN FILTER - BLUE / ESTIMATE - YELLOW
+            # DRAW KALMAN ESTIMATE
             # ================================================
 
             if filtered_position is not None:
 
                 if status == "DETECTED":
+
                     color = (255, 0, 0)
                     label = "KALMAN"
+
                 else:
+
                     color = (0, 255, 255)
                     label = "ESTIMATED"
 
@@ -873,8 +1311,12 @@ def main():
                 cv2.circle(
                     frame,
                     (
-                        round(filtered_position[0]),
-                        round(filtered_position[1])
+                        round(
+                            filtered_position[0]
+                        ),
+                        round(
+                            filtered_position[1]
+                        )
                     ),
                     6,
                     color,
@@ -892,19 +1334,26 @@ def main():
                 and rig.ready
             ):
 
-                if now - last_command_time >= COMMAND_INTERVAL:
+                if (
+                    now - last_command_time
+                    >= COMMAND_INTERVAL
+                ):
 
-                    height, width = frame.shape[:2]
+                    height, width = (
+                        frame.shape[:2]
+                    )
 
                     center_x = width / 2
                     center_y = height / 2
 
                     error_x = (
-                        filtered_position[0] - center_x
+                        filtered_position[0]
+                        - center_x
                     ) / center_x
 
                     error_y = (
-                        filtered_position[1] - center_y
+                        filtered_position[1]
+                        - center_y
                     ) / center_y
 
                     if abs(error_x) < DEAD_ZONE:
@@ -925,17 +1374,30 @@ def main():
                         MAX_STEP
                     )
 
-                    new_pan = rig.pan + pan_sign * pan_step
-                    new_tilt = rig.tilt + tilt_sign * tilt_step
+                    new_pan = (
+                        rig.pan
+                        + pan_sign * pan_step
+                    )
 
-                    if pan_step != 0.0 or tilt_step != 0.0:
+                    new_tilt = (
+                        rig.tilt
+                        + tilt_sign * tilt_step
+                    )
 
-                        command_success = rig.send(
-                            new_pan,
-                            new_tilt
+                    if (
+                        pan_step != 0.0
+                        or tilt_step != 0.0
+                    ):
+
+                        command_success = (
+                            rig.send(
+                                new_pan,
+                                new_tilt
+                            )
                         )
 
                         if not command_success:
+
                             tracking_enabled = False
 
                     last_command_time = now
@@ -955,76 +1417,107 @@ def main():
             )
 
             # ================================================
-            # FIGURES 15 AND 16 - PERFORMANCE DATA
+            # PERFORMANCE LOGGING
             # ================================================
 
-            frame_duration = time.monotonic() - frame_start
+            frame_duration = (
+                time.monotonic()
+                - frame_start
+            )
 
-            frame_fps = 1.0 / max(frame_duration, 0.001)
+            frame_fps = (
+                1.0
+                / max(
+                    frame_duration,
+                    0.001
+                )
+            )
 
             performance_writer.writerow(
                 [
-                    round(now - start_time, 3),
+                    round(
+                        now - start_time,
+                        3
+                    ),
                     target_mode,
-                    round(frame_fps, 2),
-                    round(rig.pan, 4),
-                    round(rig.tilt, 4),
-                    int(tracking_enabled)
+                    round(
+                        frame_fps,
+                        2
+                    ),
+                    round(
+                        rig.pan,
+                        4
+                    ),
+                    round(
+                        rig.tilt,
+                        4
+                    ),
+                    int(
+                        tracking_enabled
+                    )
                 ]
             )
 
             # ================================================
-            # DISPLAY CAMERA
+            # COMBINED DISPLAY
             # ================================================
 
-            cv2.imshow(
-                "PDE4446 Multi-Object Tracking",
-                frame
+            combined_display = (
+                create_combined_display(
+                    frame,
+                    object_mask,
+                    target_mode
+                )
             )
 
-            if mask is not None:
-
-                cv2.imshow(
-                    "HSV Mask",
-                    mask
-                )
-
-            else:
-
-                try:
-                    cv2.destroyWindow("HSV Mask")
-                except cv2.error:
-                    pass
+            cv2.imshow(
+                WINDOW_NAME,
+                combined_display
+            )
 
             # ================================================
             # KEYBOARD CONTROLS
             # ================================================
 
-            key = cv2.waitKey(1) & 0xFF
+            key = (
+                cv2.waitKey(1)
+                & 0xFF
+            )
 
             if key == ord("q"):
+
                 break
 
-            elif key in (ord("1"), ord("2"), ord("3")):
+            elif key in (
+                ord("1"),
+                ord("2"),
+                ord("3")
+            ):
 
-                new_mode = int(chr(key))
+                new_mode = int(
+                    chr(key)
+                )
 
                 if new_mode != target_mode:
 
                     target_mode = new_mode
+
                     tracker.reset()
+
                     tracking_enabled = False
 
                     print(
-                        f"Target changed to "
-                        f"{TARGET_NAMES[target_mode]}"
+                        "Target changed to",
+                        TARGET_NAMES[target_mode]
                     )
 
             elif key == ord("a"):
 
                 if rig.ready:
 
-                    tracking_enabled = not tracking_enabled
+                    tracking_enabled = (
+                        not tracking_enabled
+                    )
 
                     print(
                         "Tracking ON"
@@ -1035,19 +1528,30 @@ def main():
             elif key == ord("x"):
 
                 tracking_enabled = False
-                print("Tracking STOPPED")
+
+                print(
+                    "Tracking STOPPED"
+                )
 
             elif key == ord("f"):
 
                 pan_sign *= -1
+
                 tracking_enabled = False
-                print("Pan direction reversed")
+
+                print(
+                    "Pan direction reversed"
+                )
 
             elif key == ord("v"):
 
                 tilt_sign *= -1
+
                 tracking_enabled = False
-                print("Tilt direction reversed")
+
+                print(
+                    "Tilt direction reversed"
+                )
 
             elif key == ord("r"):
 
@@ -1058,28 +1562,36 @@ def main():
                     rig.pan = 0.0
                     rig.tilt = 0.0
 
-                    print("Simulation position reset")
+                    print(
+                        "Simulation position reset"
+                    )
 
                 else:
 
                     print(
-                        "Hardware reset disabled for safety"
+                        "Hardware reset disabled "
+                        "for safety"
                     )
 
     finally:
 
-        kalman_file.close()
+        log_file.close()
         performance_file.close()
 
         cap.release()
+
         cv2.destroyAllWindows()
+
         rig.close()
 
-        print()
-        print("EXPERIMENT COMPLETED")
-        print(f"Kalman data saved: {kalman_path}")
-        print(f"Performance data saved: {performance_path}")
-        print("Previous CSV data preserved.")
+        print(
+            f"Kalman data saved: {kalman_path}"
+        )
+
+        print(
+            "Performance data saved:",
+            performance_path
+        )
 
 
 if __name__ == "__main__":
