@@ -1099,8 +1099,8 @@ def main():
 
     tracking_enabled = False
 
-    pan_sign = 1
-    tilt_sign = 1
+    pan_sign = -1
+    tilt_sign = -1
 
     last_command_time = 0.0
     previous_time = time.monotonic()

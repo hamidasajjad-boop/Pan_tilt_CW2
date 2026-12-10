@@ -1,61 +1,163 @@
-"""Detect the orange ball using HSV and calculate its contour centroid."""
+
+"""Detect an orange tennis ball using HSV and robust contour filtering.
+
+Returns:
+    ((centre_x, centre_y), contour), mask
+    or
+    None, mask
+
+Compatible with the existing PDE4446 auto_tracker.py.
+"""
 
 from math import pi
 
 import cv2
+import numpy as np
 
 
-LOWER_ORANGE = (0, 90, 135)
-UPPER_ORANGE = (23, 255, 255)
+# HSV range for the orange tennis ball
+LOWER_ORANGE = (0, 75, 110)
+UPPER_ORANGE = (25, 255, 255)
 
-MIN_AREA = 150
-MIN_CIRCULARITY = 0.60
-KERNEL = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (5, 5))
+# Detection parameters
+MIN_AREA = 180
+MIN_CIRCULARITY = 0.42
+MIN_FILL_RATIO = 0.48
+MIN_RADIUS = 10
+MAX_RADIUS = 220
+
+# Morphological kernels
+SMALL_KERNEL = cv2.getStructuringElement(
+    cv2.MORPH_ELLIPSE, (3, 3)
+)
+
+LARGE_KERNEL = cv2.getStructuringElement(
+    cv2.MORPH_ELLIPSE, (9, 9)
+)
 
 
-def detect_orange_ball(frame, lower_hsv=LOWER_ORANGE, upper_hsv=UPPER_ORANGE):
-    """Return ((centroid, contour), filled_mask), or (None, mask)."""
-    hsv = cv2.cvtColor(frame, cv2.COLOR_BGR2HSV)
-    mask = cv2.inRange(hsv, lower_hsv, upper_hsv)
+def detect_orange_ball(
+    frame,
+    lower_hsv=LOWER_ORANGE,
+    upper_hsv=UPPER_ORANGE,
+):
+    """Detect the best orange ball candidate in a camera frame."""
 
-    # Opening removes small specks. Closing bridges small gaps.
-    mask = cv2.morphologyEx(mask, cv2.MORPH_OPEN, KERNEL)
-    mask = cv2.morphologyEx(mask, cv2.MORPH_CLOSE, KERNEL)
+    # 1. Smooth small colour variations.
+    blurred = cv2.GaussianBlur(frame, (5, 5), 0)
 
+    # 2. Convert to HSV.
+    hsv = cv2.cvtColor(blurred, cv2.COLOR_BGR2HSV)
+
+    # 3. Segment orange regions.
+    mask = cv2.inRange(
+        hsv,
+        np.array(lower_hsv, dtype=np.uint8),
+        np.array(upper_hsv, dtype=np.uint8),
+    )
+
+    # 4. Remove small noise.
+    mask = cv2.morphologyEx(
+        mask,
+        cv2.MORPH_OPEN,
+        SMALL_KERNEL,
+    )
+
+    # 5. Close small holes caused by the logo or shadows.
+    mask = cv2.morphologyEx(
+        mask,
+        cv2.MORPH_CLOSE,
+        LARGE_KERNEL,
+    )
+
+    # 6. Find external contours.
     contours, _ = cv2.findContours(
-        mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE
+        mask,
+        cv2.RETR_EXTERNAL,
+        cv2.CHAIN_APPROX_SIMPLE,
     )
 
     best_contour = None
-    best_area = 0.0
+    best_score = -1.0
 
     for contour in contours:
+
         area = cv2.contourArea(contour)
-        if area < MIN_AREA or area <= best_area:
+
+        if area < MIN_AREA:
             continue
 
         perimeter = cv2.arcLength(contour, True)
-        if perimeter == 0:
+
+        if perimeter <= 0:
             continue
 
-        circularity = 4 * pi * area / perimeter**2
-        if circularity >= MIN_CIRCULARITY:
-            best_contour = contour
-            best_area = area
+        # Circularity: 1.0 is a perfect circle.
+        circularity = (
+            4.0 * pi * area / (perimeter * perimeter)
+        )
 
+        # Minimum enclosing circle.
+        (circle_x, circle_y), radius = (
+            cv2.minEnclosingCircle(contour)
+        )
+
+        if radius < MIN_RADIUS or radius > MAX_RADIUS:
+            continue
+
+        # Fraction of enclosing-circle area occupied.
+        circle_area = pi * radius * radius
+
+        if circle_area <= 0:
+            continue
+
+        fill_ratio = area / circle_area
+
+        # Reject very irregular objects.
+        if circularity < MIN_CIRCULARITY:
+            continue
+
+        if fill_ratio < MIN_FILL_RATIO:
+            continue
+
+        # Prefer large, reasonably circular candidates.
+        score = area * (
+            0.5 * circularity + 0.5 * fill_ratio
+        )
+
+        if score > best_score:
+            best_score = score
+            best_contour = contour
+
+    # Return the mask even when detection fails.
     if best_contour is None:
         return None, mask
 
+    # 7. Calculate contour centroid.
     moments = cv2.moments(best_contour)
-    if moments["m00"] == 0:
+
+    if moments["m00"] <= 0:
         return None, mask
 
-    centre = (
-        round(moments["m10"] / moments["m00"]),
-        round(moments["m01"] / moments["m00"]),
+    centre_x = round(
+        moments["m10"] / moments["m00"]
     )
 
-    # Fill the logo hole inside the selected outer contour.
+    centre_y = round(
+        moments["m01"] / moments["m00"]
+    )
+
+    centre = (centre_x, centre_y)
+
+    # 8. Fill the selected contour for the mask display.
     filled_mask = mask.copy()
-    cv2.drawContours(filled_mask, [best_contour], -1, 255, cv2.FILLED)
+
+    cv2.drawContours(
+        filled_mask,
+        [best_contour],
+        -1,
+        255,
+        cv2.FILLED,
+    )
+
     return (centre, best_contour), filled_mask
