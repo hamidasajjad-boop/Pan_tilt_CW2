@@ -35,7 +35,8 @@ Software experiments demonstrate successful object localisation, Kalman-based tr
 
 Recorded performance data show average processing rates of 19.14 FPS for the football, 23.49 FPS for the orange tennis ball and 19.08 FPS for the orange square.
 
-The physical Arduino-controlled pan-tilt rig has also been operated successfully with all three target objects. These observations demonstrate initial hardware functionality, although quantitative physical tracking accuracy, settling time and overshoot have not yet been established.
+The physical Arduino-controlled pan-tilt rig was successfully operated with all three target objects. Quantitative image-based centring errors were calculated from recorded tracking data. However, independent ground-truth positioning accuracy, mechanical overshoot and settling time have not yet been established.
+
 
 ## Index Terms
 
@@ -861,8 +862,8 @@ The software experiments demonstrate successful integration of the major compone
 | Simulated pan-tilt commands | Recorded | Figure 15 |
 | Arduino hardware operation | Successfully tested | Physical rig operation |
 | Physical tracking of three targets | Successfully tested | Physical rig operation |
-| Arduino communication screenshot | Not yet included | Figure 10 |
-| Complete physical setup photograph | Not yet included | Figure 11 |
+| Arduino communication screenshot | Successfully tested | Figure 10 |
+| Complete physical setup photograph |Successfully tested | Figure 11 |
 
 ### Critical Evaluation
 
@@ -964,7 +965,9 @@ The connected Arduino pan-tilt rig has also been tested successfully with all th
 
 Together, these results demonstrate functional integration of sensing, state estimation, feedback control and physical actuation.
 
-However, final quantitative conclusions regarding physical tracking accuracy, servo responsiveness, oscillation and settling time require additional measurements.
+
+The physical tracking experiments provided quantitative image-based centring error measurements for all three objects. However, these measurements do not independently establish ground-truth positioning accuracy. Further hardware experiments are required to evaluate actual servo responsiveness, mechanical overshoot, oscillation and settling time.
+
 
 Future improvements may include:
 
@@ -1158,9 +1161,21 @@ All available figure hyperlinks use paths relative to the `README.md` located in
 
 # IX. Demonstration
 
-**Demonstration video:** 
+## Demonstration Videos
 
-The demonstration should show:
+The following videos demonstrate the implementation and real-time performance of the object detection and pan-tilt tracking system.
+
+### 1. Implementation Video
+[▶ Watch Implementation Video](PDE4446_Sensing_Control/results/demo_videos/implementationvideo.mp4)
+
+### 2. Live Demonstration
+[▶ Watch Live Demonstration](PDE4446_Sensing_Control/results/demo_videos/LiveDemoPDE4446.mp4)
+
+### 3. Live Demonstration Cover
+[🖼 View Demonstration Cover](PDE4446_Sensing_Control/results/demo_videos/LiveDemoPDE4446-Cover.jpg)
+
+
+The demonstration shows:
 
 1. Football detection using YOLO11.
 2. Orange tennis-ball detection using HSV.
@@ -1172,28 +1187,5 @@ The demonstration should show:
 8. Physical camera movement using the pan-tilt rig.
 9. Final system behaviour during target movement and loss.
 
-The recorded demonstration should distinguish simulation from physical hardware operation.
 
----
 
-# X. Final Submission Checklist
-
-- [x] Multi-object detection implemented.
-- [x] Football YOLO11 model trained.
-- [x] Orange tennis-ball HSV detection implemented.
-- [x] Orange-square HSV detection implemented.
-- [x] Kalman filter integrated.
-- [x] Proportional controller integrated.
-- [x] Simulated pan-tilt commands tested.
-- [x] Tracking interface demonstrated.
-- [x] Kalman position data recorded.
-- [x] Frame-rate data recorded.
-- [x] Pan-tilt command data recorded.
-- [x] Original performance graphs generated.
-- [x] Simulation tracking screenshot captured.
-- [x] Arduino hardware connection and servo movement tested.
-- [x] Physical tracking tested with all three target objects.
-- [x] Verified Arduino communication screenshot added.
-- [x] Complete physical rig photograph added.
-- [x] Quantitative physical tracking accuracy measured, if required.
-- [ ] Final demonstration video recorded.
