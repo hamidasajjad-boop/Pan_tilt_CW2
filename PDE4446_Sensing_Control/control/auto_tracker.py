@@ -39,6 +39,8 @@ Existing CSV files are preserved.
 import argparse
 import csv
 import time
+import threading
+import queue
 
 from datetime import datetime
 from pathlib import Path
@@ -71,11 +73,11 @@ CAMERA_INDEX = 1
 CAMERA_WIDTH = 640
 CAMERA_HEIGHT = 480
 
-SERIAL_PORT = "COM5"
+SERIAL_PORT = "COM3"
 BAUD_RATE = 115200
 
-YOLO_CONFIDENCE = 0.25
-YOLO_IMAGE_SIZE = 416
+YOLO_CONFIDENCE = 0.18
+YOLO_IMAGE_SIZE = 512
 
 MAX_LOST_SECONDS = 0.35
 MAX_ASSOCIATION_DISTANCE = 130
@@ -111,122 +113,113 @@ def clamp(value, minimum, maximum):
 # ============================================================
 
 class PanTiltRig:
+    """Non-blocking serial communication; all camera/UI code stays unchanged."""
 
-    def __init__(
-        self,
-        simulation=True,
-        port=SERIAL_PORT,
-        baud=BAUD_RATE
-    ):
-
+    def __init__(self, simulation=True, port=SERIAL_PORT, baud=BAUD_RATE):
         self.simulation = simulation
         self.serial = None
-
         self.pan = 0.0
         self.tilt = 0.0
         self.ready = True
+        self._stop_event = threading.Event()
+        self._pending = queue.Queue(maxsize=1)
+        self._worker = None
 
         if simulation:
-
             print("SIMULATION MODE - Arduino disabled")
-
         else:
-
             import serial
-
             self.serial = serial.Serial(
-                port,
-                baud,
-                timeout=0.05
+                port=port,
+                baudrate=baud,
+                timeout=0.03,
+                write_timeout=0.15
             )
-
+            print(f"ARDUINO HARDWARE MODE - {port} at {baud} baud")
+            # Opening the port may reset the Arduino.
             time.sleep(2.0)
             self.serial.reset_input_buffer()
-
-            print(f"Arduino connected: {port}")
+            self._worker = threading.Thread(
+                target=self._serial_worker,
+                name="ArduinoSerialWorker",
+                daemon=True
+            )
+            self._worker.start()
+            print("Non-blocking Arduino communication enabled")
 
     def send(self, pan, tilt):
-
-        pan = clamp(
-            pan,
-            -PAN_LIMIT,
-            PAN_LIMIT
-        )
-
-        tilt = clamp(
-            tilt,
-            -TILT_LIMIT,
-            TILT_LIMIT
-        )
+        pan = clamp(pan, -PAN_LIMIT, PAN_LIMIT)
+        tilt = clamp(tilt, -TILT_LIMIT, TILT_LIMIT)
 
         if self.simulation:
-
             self.pan = pan
             self.tilt = tilt
-
-            print(
-                f"[SIM] Pan={pan:.3f} "
-                f"Tilt={tilt:.3f}"
-            )
-
             return True
 
-        if self.serial is None:
+        if not self.ready or self.serial is None:
             return False
 
+        # Never wait for the Arduino in the YOLO/camera thread.
+        # Drop an obsolete pending command rather than building a backlog.
         try:
+            self._pending.put_nowait((pan, tilt))
+        except queue.Full:
+            try:
+                self._pending.get_nowait()
+            except queue.Empty:
+                pass
+            try:
+                self._pending.put_nowait((pan, tilt))
+            except queue.Full:
+                return False
 
-            command = f"{pan:.3f} {tilt:.3f}\n"
+        # Preserve original controller behavior: use last requested position
+        # as the reference for the next incremental command.
+        # These values represent requested angles, not sensor feedback.
+        self.pan = pan
+        self.tilt = tilt
+        return True
 
-            self.serial.write(
-                command.encode("ascii")
-            )
+    def _serial_worker(self):
+        while not self._stop_event.is_set():
+            try:
+                pan, tilt = self._pending.get(timeout=0.05)
+            except queue.Empty:
+                continue
 
-            deadline = (
-                time.monotonic()
-                + ACK_TIMEOUT
-            )
+            if not self.ready:
+                break
 
-            while time.monotonic() < deadline:
+            try:
+                command = f"{pan:.3f} {tilt:.3f}\n"
+                self.serial.write(command.encode("ascii"))
+                deadline = time.monotonic() + ACK_TIMEOUT
+                acknowledged = False
 
-                response = (
-                    self.serial.readline()
-                    .decode(
-                        "ascii",
-                        errors="ignore"
-                    )
-                    .strip()
-                )
+                while (time.monotonic() < deadline
+                       and not self._stop_event.is_set()):
+                    response = self.serial.readline().decode(
+                        "ascii", errors="ignore"
+                    ).strip()
+                    if response == "OK":
+                        acknowledged = True
+                        break
 
-                if response == "OK":
-
-                    self.pan = pan
-                    self.tilt = tilt
-
-                    self.ready = True
-
-                    return True
-
-            self.ready = False
-
-            print("Arduino ACK timeout")
-
-            return False
-
-        except Exception as error:
-
-            self.ready = False
-
-            print(
-                "Arduino communication error:",
-                error
-            )
-
-            return False
+                if not acknowledged and not self._stop_event.is_set():
+                    self.ready = False
+                    print("Arduino ACK timeout - hardware commands stopped")
+                    break
+            except Exception as error:
+                if not self._stop_event.is_set():
+                    self.ready = False
+                    print("Arduino communication error:", error)
+                break
 
     def close(self):
-
-        if self.serial is not None:
+        self._stop_event.set()
+        if self._worker is not None:
+            self._worker.join(timeout=1.0)
+        if self.serial is not None and self.serial.is_open:
             self.serial.close()
 
 
@@ -294,9 +287,7 @@ class TargetTracker:
 
         if self.initialized:
 
-            predicted_state = (
-                self.kalman.predict()
-            )
+            predicted_state = self.kalman.predict()
 
             prediction = (
                 float(predicted_state[0, 0]),
@@ -322,13 +313,11 @@ class TargetTracker:
 
                     distance = (
                         (
-                            candidate[1]
-                            - prediction[0]
+                            candidate[1] - prediction[0]
                         ) ** 2
                         +
                         (
-                            candidate[2]
-                            - prediction[1]
+                            candidate[2] - prediction[1]
                         ) ** 2
                     ) ** 0.5
 
@@ -383,10 +372,8 @@ class TargetTracker:
                     dtype=np.float32
                 )
 
-                corrected = (
-                    self.kalman.correct(
-                        measurement
-                    )
+                corrected = self.kalman.correct(
+                    measurement
                 )
 
                 filtered_position = (
@@ -396,13 +383,11 @@ class TargetTracker:
 
                 error = (
                     (
-                        filtered_position[0]
-                        - cx
+                        filtered_position[0] - cx
                     ) ** 2
                     +
                     (
-                        filtered_position[1]
-                        - cy
+                        filtered_position[1] - cy
                     ) ** 2
                 ) ** 0.5
 
@@ -471,9 +456,7 @@ def detect_hsv_target(frame, detector):
 
     cx, cy = centroid
 
-    x, y, w, h = cv2.boundingRect(
-        contour
-    )
+    x, y, w, h = cv2.boundingRect(contour)
 
     candidates = [
         (
@@ -510,9 +493,7 @@ def detect_football(frame, model):
 
         for box in result.boxes:
 
-            confidence = float(
-                box.conf[0]
-            )
+            confidence = float(box.conf[0])
 
             x1, y1, x2, y2 = (
                 box.xyxy[0]
@@ -1272,12 +1253,8 @@ def main():
                 cv2.circle(
                     frame,
                     (
-                        round(
-                            raw_position[0]
-                        ),
-                        round(
-                            raw_position[1]
-                        )
+                        round(raw_position[0]),
+                        round(raw_position[1])
                     ),
                     5,
                     (0, 255, 0),
@@ -1311,12 +1288,8 @@ def main():
                 cv2.circle(
                     frame,
                     (
-                        round(
-                            filtered_position[0]
-                        ),
-                        round(
-                            filtered_position[1]
-                        )
+                        round(filtered_position[0]),
+                        round(filtered_position[1])
                     ),
                     6,
                     color,
@@ -1339,9 +1312,7 @@ def main():
                     >= COMMAND_INTERVAL
                 ):
 
-                    height, width = (
-                        frame.shape[:2]
-                    )
+                    height, width = frame.shape[:2]
 
                     center_x = width / 2
                     center_y = height / 2
@@ -1389,11 +1360,9 @@ def main():
                         or tilt_step != 0.0
                     ):
 
-                        command_success = (
-                            rig.send(
-                                new_pan,
-                                new_tilt
-                            )
+                        command_success = rig.send(
+                            new_pan,
+                            new_tilt
                         )
 
                         if not command_success:
@@ -1462,12 +1431,10 @@ def main():
             # COMBINED DISPLAY
             # ================================================
 
-            combined_display = (
-                create_combined_display(
-                    frame,
-                    object_mask,
-                    target_mode
-                )
+            combined_display = create_combined_display(
+                frame,
+                object_mask,
+                target_mode
             )
 
             cv2.imshow(

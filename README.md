@@ -27,15 +27,15 @@ Three objects are investigated:
 
 HSV colour segmentation and contour analysis are used for Objects A and C, while a custom-trained YOLO11 model is used for Object B.
 
-A Kalman filter estimates the target position and velocity, and a proportional controller generates bounded pan and tilt commands based on the target's displacement from the camera-frame centre.
+A Kalman filter estimates target position and velocity. A proportional controller generates bounded pan and tilt commands based on the target's displacement from the camera-frame centre.
 
-The application supports real-time target selection, simulated pan-tilt tracking, optional Arduino communication and CSV-based performance logging.
+The application supports real-time target selection, simulated pan-tilt tracking, Arduino hardware communication and CSV-based performance logging.
 
-Initial software experiments demonstrate successful object localisation, Kalman-based tracking and simulated control-command generation.
+Software experiments demonstrate successful object localisation, Kalman-based tracking and control-command generation.
 
 Recorded performance data show average processing rates of 19.14 FPS for the football, 23.49 FPS for the orange tennis ball and 19.08 FPS for the orange square.
 
-These results demonstrate the computational performance of the implemented detection pipelines. Physical camera reorientation and hardware tracking accuracy remain subject to validation using the Arduino-controlled pan-tilt rig.
+The physical Arduino-controlled pan-tilt rig has also been operated successfully with all three target objects. These observations demonstrate initial hardware functionality, although quantitative physical tracking accuracy, settling time and overshoot have not yet been established.
 
 ## Index Terms
 
@@ -86,19 +86,19 @@ Unlike a ball, the square can exhibit changes in apparent aspect ratio, contour 
 
 **Figure 1.** Three objects selected for the coursework.
 
-![Figure 1 - Target objects](results/report/fig01_objects.png)
+![Figure 1 - Target objects](PDE4446_Sensing_Control/results/report/fig01_objects.png)
 
 ## D. Scope of the Work
 
 The project focuses on the Python-based implementation of object detection, tracking, state estimation and feedback control.
 
-The system is tested initially in simulation mode, where pan and tilt commands are calculated without moving physical servos.
+The system supports simulation mode, where pan and tilt commands are calculated without moving physical servos.
 
-The same application supports Arduino communication using the supplied PanTiltSerial firmware.
+The same application supports hardware mode through Arduino communication using the supplied PanTiltSerial firmware.
 
 The firmware is not modified.
 
-Physical hardware experiments are required to establish actual camera movement, settling time and closed-loop tracking accuracy.
+Initial physical tracking has been successfully tested with the connected pan-tilt rig. Further quantitative hardware measurements would be required to establish actual settling time, overshoot and closed-loop tracking accuracy.
 
 ---
 
@@ -140,7 +140,7 @@ The implementation was divided into independent stages:
 6. Test simulated commands.
 7. Implement CSV-based performance logging.
 8. Integrate Arduino serial communication.
-9. Evaluate physical tracking performance.
+9. Test physical pan-tilt tracking.
 
 This modular approach enables individual algorithms to be tested independently before full system integration.
 
@@ -220,21 +220,21 @@ Command Limits and Safety Checks
     +---- Hardware Mode
               |
               v
-         Serial Communication
+          Serial Communication
               |
               v
-         Arduino / Servos
+          Arduino / Servos
               |
               v
-         Camera Reorientation
+          Camera Reorientation
               |
               v
-         Next Camera Frame
+          Next Camera Frame
 ```
 
 **Figure 2.** System architecture and processing pipeline.
 
-![Figure 2 - System architecture](results/report/fig02_architecture.png)
+![Figure 2 - System architecture](PDE4446_Sensing_Control/results/report/fig02_architecture.png)
 
 ## D. Software Architecture
 
@@ -243,56 +243,70 @@ The application is organised into separate modules for detection, tracking, cont
 ### Project Structure
 
 ```text
-PDE4446_Sensing_Control/
+PDE446CW2/
 |
 |-- README.md
-|-- main.py
-|-- requirements.txt
+|-- .venv/
 |
-|-- camera/
-|
-|-- control/
-|   |-- auto_tracker.py
-|
-|-- detection/
-|   |-- orange_ball.py
-|   |-- orange_square.py
-|
-|-- models/
-|   |-- football_training/
-|       |-- improved_model/
-|           |-- weights/
-|               |-- best.pt
-|
-|-- testing/
-|   |-- plot_performance.py
-|
-|-- datasets/
-|
-|-- results/
-    |-- report/
-        |-- kalman_data.csv
-        |-- performance_data.csv
-        |-- fig10_control_overlay.png
-        |-- fig13_kalman_comparison.png
-        |-- fig14_centring_error.png
-        |-- fig15_fps_comparison.png
-        |-- fig16_pan_tilt_response.png
+|-- PDE4446_Sensing_Control/
+    |
+    |-- main.py
+    |-- requirements.txt
+    |
+    |-- camera/
+    |
+    |-- control/
+    |   |-- auto_tracker.py
+    |
+    |-- detection/
+    |   |-- orange_ball.py
+    |   |-- orange_square.py
+    |   |-- tennis_ball.py
+    |   |-- yolo_detector.py
+    |
+    |-- models/
+    |   |-- football_training/
+    |       |-- improved_model/
+    |           |-- weights/
+    |               |-- best.pt
+    |
+    |-- testing/
+    |   |-- plot_performance.py
+    |
+    |-- datasets/
+    |
+    |-- results/
+        |-- report/
+            |-- fig01_objects.png
+            |-- fig02_architecture.png
+            |-- fig03_project_structure.png
+            |-- fig04_tennis_detection.png
+            |-- fig05_football_detection.png
+            |-- fig06_yolo_training.png
+            |-- fig07_square_detection.png
+            |-- fig08_square_rotation.png
+            |-- fig09_control_overlay.png
+            |-- fig12_kalman_comparison.png
+            |-- fig13_centring_error.png
+            |-- fig14_fps_comparison.png
+            |-- fig15_pan_tilt_response.png
 ```
 
-The primary application is launched through `main.py`.
+The primary application is launched through:
+
+`PDE4446_Sensing_Control/main.py`
 
 The main tracking implementation is contained in:
 
-`control/auto_tracker.py`
+`PDE4446_Sensing_Control/control/auto_tracker.py`
 
 The trained football model is stored at:
 
-`models/football_training/improved_model/weights/best.pt`
+`PDE4446_Sensing_Control/models/football_training/improved_model/weights/best.pt`
 
 **Figure 3.** Project structure in Visual Studio Code.
 
-![Figure 3 - Project structure](results/report/fig03_project_structure.png)
+![Figure 3 - Project structure](PDE4446_Sensing_Control/results/report/fig03_project_structure.png)
 
 ## E. Reproducibility and Data Logging
 
@@ -313,7 +327,7 @@ Two principal datasets are produced:
 
 `performance_data.csv`
 
-The updated application can create timestamped datasets for subsequent experiments, preserving previous measurements.
+The updated application creates timestamped datasets for subsequent experiments, preserving previous measurements.
 
 These datasets support quantitative analysis and graph generation without requiring modifications to the object-detection algorithms.
 
@@ -373,7 +387,7 @@ This method is computationally efficient but sensitive to lighting conditions an
 
 **Figure 4.** Orange tennis-ball detection using HSV segmentation.
 
-![Figure 4 - Tennis ball detection](results/report/fig04_tennis_detection.png)
+![Figure 4 - Tennis ball detection](PDE4446_Sensing_Control/results/report/fig04_tennis_detection.png)
 
 ### 2. Object B – Football Detection Using YOLO11
 
@@ -401,11 +415,11 @@ The lightweight YOLO11 architecture supports CPU-based inference.
 
 **Figure 5.** Football detection using the custom YOLO11 model.
 
-![Figure 5 - Football detection](results/report/fig05_football_detection.png)
+![Figure 5 - Football detection](PDE4446_Sensing_Control/results/report/fig05_football_detection.png)
 
 **Figure 6.** YOLO11 training and validation results.
 
-![Figure 6 - YOLO training](results/report/fig06_yolo_training.png)
+![Figure 6 - YOLO training](PDE4446_Sensing_Control/results/report/fig06_yolo_training.png)
 
 ### 3. Object C – Orange Square
 
@@ -437,11 +451,11 @@ However, similarly coloured regions and background reflections may introduce fal
 
 **Figure 7.** Orange-square detection with bounding-box and centroid overlay.
 
-![Figure 7 - Square detection](results/report/fig07_square_detection.png)
+![Figure 7 - Square detection](PDE4446_Sensing_Control/results/report/fig07_square_detection.png)
 
 **Figure 8.** Orange-square detection under different orientations.
 
-![Figure 8 - Square rotation](results/report/fig08_square_rotation.png)
+![Figure 8 - Square rotation](PDE4446_Sensing_Control/results/report/fig08_square_rotation.png)
 
 ## C. Kalman Filter
 
@@ -532,7 +546,7 @@ The minimum command interval is 0.12 seconds.
 
 These restrictions are intended to reduce excessive command changes and maintain controlled operation.
 
-### Figure 10 – Real-Time Tracking and Control Overlay
+### Figure 9 – Real-Time Tracking and Control Overlay
 
 The tracking interface was tested using the orange square in simulation mode.
 
@@ -563,19 +577,19 @@ Minor segmentation noise remains visible in isolated image regions.
 
 The detection and Kalman labels overlap slightly, representing a display-formatting limitation rather than a failure of the detection algorithm.
 
-**Figure 10.** Real-time orange-square detection and Kalman-based pan-tilt tracking in simulation mode. The green contour represents the detected object, the blue overlay represents the Kalman-filtered estimate, and the interface displays active tracking and simulated pan-tilt commands. The adjacent HSV mask shows colour-based segmentation.
+**Figure 9.** Real-time orange-square detection and Kalman-based pan-tilt tracking in simulation mode. The green contour represents the detected object, the blue overlay represents the Kalman-filtered estimate, and the interface displays active tracking and simulated pan-tilt commands. The adjacent HSV mask shows colour-based segmentation.
 
-![Figure 10 - Tracking and control overlay](results/report/fig10_control_overlay.png)
+![Figure 9 - Tracking and control overlay](PDE4446_Sensing_Control/results/report/fig09_control_overlay.png)
 
 ## E. Serial Communication and Safety
 
 The application supports communication with the supplied Arduino PanTiltSerial firmware.
 
-The configured communication parameters are:
+The configured communication parameters used for the working physical setup are:
 
 | Parameter | Value |
 |---|---|
-| Serial port | COM5 |
+| Serial port | COM3 |
 | Baud rate | 115200 |
 | Command format | Two normalised pan/tilt values |
 | Acknowledgement | OK |
@@ -592,9 +606,11 @@ The implementation includes:
 
 The Arduino firmware is not modified.
 
-**Figure 11.** Serial communication showing transmitted pan-tilt commands and Arduino acknowledgements.
+Initial physical operation has been verified through successful movement of the connected pan-tilt rig.
 
-[INSERT VERIFIED HARDWARE SERIAL COMMUNICATION SCREENSHOT]
+**Figure 10.** Serial communication showing transmitted pan-tilt commands and Arduino acknowledgements.
+
+![Figure 10 - Arduino serial communication](PDE4446_Sensing_Control/results/report/fig10_serial_communication.png)
 
 ---
 
@@ -615,6 +631,8 @@ The experimental setup included:
 - Simulated pan-tilt controller.
 - CSV-based measurement logging.
 
+The application was subsequently tested using the connected Arduino pan-tilt rig.
+
 ### Experimental Configuration
 
 | Parameter | Value |
@@ -629,12 +647,16 @@ The experimental setup included:
 | Maximum control step | 0.025 |
 | Command interval | 0.12 seconds |
 | Software pan/tilt limits | ±0.40 |
+| Hardware serial port | COM3 |
+| Serial baud rate | 115200 |
 
 The tests included different target positions, movements and orientations.
 
-**Figure 12.** Physical experimental setup showing the webcam, Arduino, pan-tilt rig and target objects.
+The physical rig was operated successfully with the football, orange tennis ball and orange square.
 
-[INSERT PHOTOGRAPH OF COMPLETE PHYSICAL RIG]
+**Figure 11.** Physical experimental setup showing the webcam, Arduino, pan-tilt rig and target objects.
+
+![Figure 11 - Physical experimental setup](PDE4446_Sensing_Control/results/report/fig11_COMPLETE_PHYSICAL_RIG.jpeg)
 
 ## B. Object Detection Experiments
 
@@ -686,11 +708,11 @@ The application records:
 
 The initial Kalman dataset contained approximately 4,510 recorded rows.
 
-The measurements were used to produce Figure 13.
+The measurements were used to produce Figure 12.
 
-### Figure 13 – Raw Versus Kalman-Filtered Position
+### Figure 12 – Raw Versus Kalman-Filtered Position
 
-Figure 13 compares the raw detected target position with the Kalman-filtered estimate over time.
+Figure 12 compares the raw detected target position with the Kalman-filtered estimate over time.
 
 The purpose is to examine differences between direct detector measurements and the estimated target trajectory.
 
@@ -700,9 +722,9 @@ However, the degree of improvement depends on the movement pattern, measurement 
 
 The plot provides evidence of the estimation pipeline, but quantitative jitter reduction should be calculated separately before claiming a specific improvement.
 
-**Figure 13.** Comparison of raw object-detection coordinates and Kalman-filtered position estimates during webcam-based tracking.
+**Figure 12.** Comparison of raw object-detection coordinates and Kalman-filtered position estimates during webcam-based tracking.
 
-![Figure 13 - Kalman comparison](results/report/fig13_kalman_comparison.png)
+![Figure 12 - Kalman comparison](PDE4446_Sensing_Control/results/report/fig12_kalman_comparison.png)
 
 ## D. Pan-Tilt Tracking and Centring Accuracy
 
@@ -728,23 +750,23 @@ MAE_c =
 
 where N is the number of evaluated frames.
 
-### Figure 14 – Camera-Frame Centring Error
+### Figure 13 – Camera-Frame Centring Error
 
-Figure 14 presents the target's distance from the image centre over time.
+Figure 13 presents the target's distance from the image centre over time.
 
 This provides a measure of target displacement within the camera frame during the recorded software experiment.
 
 The graph is useful for analysing target movement and the controller's input error.
 
-However, because the experiment was conducted in simulation mode, the camera did not physically reorient in response to the commands.
+However, because the plotted experiment was conducted in simulation mode, the camera did not physically reorient in response to the commands.
 
-Consequently, Figure 14 does not establish the final physical tracking accuracy or settling performance of the pan-tilt rig.
+Consequently, Figure 13 does not establish the final physical tracking accuracy or settling performance of the pan-tilt rig.
 
-Physical hardware testing is required to verify whether the camera can reduce centring error through actual movement.
+Additional hardware measurements would be required to quantify the improvement in centring error through actual camera movement.
 
-**Figure 14.** Camera-frame centring error calculated from recorded target coordinates during software-based tracking.
+**Figure 13.** Camera-frame centring error calculated from recorded target coordinates during software-based tracking.
 
-![Figure 14 - Centring error](results/report/fig14_centring_error.png)
+![Figure 13 - Centring error](PDE4446_Sensing_Control/results/report/fig13_centring_error.png)
 
 ## E. Frame Rate and Processing Performance
 
@@ -761,9 +783,9 @@ The measured average frame rates were:
 | Orange square – HSV | 957 | 19.08 |
 | **Total** | **7,372** | |
 
-### Figure 15 – FPS Comparison
+### Figure 14 – FPS Comparison
 
-Figure 15 compares the average processing speed of the three detection pipelines.
+Figure 14 compares the average processing speed of the three detection pipelines.
 
 The orange tennis-ball detector achieved the highest average frame rate at approximately 23.49 FPS.
 
@@ -779,9 +801,9 @@ The football and orange-square pipelines produced similar average frame rates in
 
 The results should not be interpreted as an isolated benchmark of the detection algorithms because the trials were not necessarily conducted under identical processing conditions.
 
-**Figure 15.** Average recorded frame rate for football detection using YOLO11 and orange tennis-ball and square detection using HSV-based processing.
+**Figure 14.** Average recorded frame rate for football detection using YOLO11 and orange tennis-ball and square detection using HSV-based processing.
 
-![Figure 15 - FPS comparison](results/report/fig15_fps_comparison.png)
+![Figure 14 - FPS comparison](PDE4446_Sensing_Control/results/report/fig14_fps_comparison.png)
 
 ## F. Pan-Tilt Control Response
 
@@ -799,9 +821,9 @@ The observed simulated command ranges were approximately:
 | Tilt command | -0.343 to +0.400 |
 | Software command limits | ±0.400 |
 
-### Figure 16 – Simulated Pan-Tilt Response
+### Figure 15 – Simulated Pan-Tilt Response
 
-Figure 16 illustrates how the pan and tilt command values change during orange-square tracking.
+Figure 15 illustrates how the pan and tilt command values change during orange-square tracking.
 
 The plotted commands demonstrate that the proportional controller responds to target-position error.
 
@@ -815,30 +837,32 @@ Because the data were collected in simulation mode, the graph represents request
 
 Therefore, it cannot independently establish physical tracking smoothness, motor response time or mechanical overshoot.
 
-These properties must be evaluated using the connected pan-tilt rig.
+These properties would require separate measurements using the connected pan-tilt rig.
 
-**Figure 16.** Simulated pan and tilt command values recorded during orange-square tracking, showing controller response and software command saturation.
+**Figure 15.** Simulated pan and tilt command values recorded during orange-square tracking, showing controller response and software command saturation.
 
-![Figure 16 - Pan tilt response](results/report/fig16_pan_tilt_response.png)
+![Figure 15 - Pan tilt response](PDE4446_Sensing_Control/results/report/fig15_pan_tilt_response.png)
 
 ## G. Overall System Evaluation
 
 The software experiments demonstrate successful integration of the major components of the vision-based tracking system.
 
-### Completed Software Evidence
+### Completed Software and Hardware Evidence
 
 | Criterion | Result | Evidence |
 |---|---|---|
 | Orange tennis-ball detection | Implemented and tested | Figure 4 |
 | Football YOLO detection | Implemented and tested | Figures 5–6 |
 | Orange-square detection | Implemented and tested | Figures 7–8 |
-| Kalman state estimation | Implemented | Figures 10 and 13 |
-| Active software tracking | Demonstrated | Figure 10 |
-| Camera-frame centring error | Analysed | Figure 14 |
-| Processing frame rate | Measured | Figure 15 |
-| Simulated pan-tilt commands | Recorded | Figure 16 |
-| Arduino serial acknowledgement | Pending physical verification | Figure 11 |
-| Physical pan-tilt tracking | Pending final demonstration | Figure 12 |
+| Kalman state estimation | Implemented | Figures 9 and 12 |
+| Active software tracking | Demonstrated | Figure 9 |
+| Camera-frame centring error | Analysed | Figure 13 |
+| Processing frame rate | Measured | Figure 14 |
+| Simulated pan-tilt commands | Recorded | Figure 15 |
+| Arduino hardware operation | Successfully tested | Physical rig operation |
+| Physical tracking of three targets | Successfully tested | Physical rig operation |
+| Arduino communication screenshot | Not yet included | Figure 10 |
+| Complete physical setup photograph | Not yet included | Figure 11 |
 
 ### Critical Evaluation
 
@@ -856,6 +880,8 @@ The software includes tracking activation, target switching, direction reversal 
 
 The performance experiments demonstrate that the system can process the selected targets at approximately 19–23 FPS under the recorded conditions.
 
+The physical tests additionally demonstrate that the Arduino-controlled pan-tilt rig can respond to the selected objects.
+
 ### Limitations
 
 The main limitations are:
@@ -865,27 +891,54 @@ The main limitations are:
 3. The Kalman filter may introduce estimation lag during rapid motion.
 4. The proportional controller can reach its software command limits.
 5. Simulation results do not establish physical servo performance.
-6. Physical settling time, tracking accuracy and overshoot require additional measurements.
+6. Physical settling time, tracking accuracy and overshoot have not been quantitatively measured.
 7. Recorded frame-rate differences may reflect variations in experimental conditions.
 
 These limitations should be considered when interpreting the results.
 
-## H. Remaining Hardware Validation
+## H. Physical Hardware Validation
 
-The final physical demonstration should verify:
+The physical rig has been operated using the three target modes.
 
-1. Successful Arduino serial connection.
-2. Correct transmission of pan and tilt commands.
-3. Receipt of `OK` acknowledgements.
-4. Correct direction of servo movement.
-5. Successful tracking of the tennis ball and football at representative hand speeds.
-6. Tracking behaviour for the orange square.
-7. Camera-frame centring improvement through physical movement.
-8. Stable operation near the mechanical and software limits.
-9. Safe behaviour when the target is lost.
-10. Successful user-controlled stopping and target switching.
+The following hardware functions were tested:
 
-The final hardware evidence should include a photograph of the complete setup and serial communication records.
+1. Arduino connection through COM3.
+2. Physical servo movement.
+3. Football tracking using YOLO11.
+4. Orange tennis-ball tracking using HSV.
+5. Orange-square tracking using HSV.
+6. Tracking activation through the application.
+
+The completed tests establish physical operation of the integrated system
+across all three target modes.
+
+Quantitative image-centre tracking error was evaluated using recorded
+Kalman-filtered coordinates and controller performance logs. The results
+are presented in the following subsection.
+
+The following measurements have not been separately quantified:
+
+- Ground-truth physical positioning accuracy.
+- Settling time.
+- Mechanical overshoot.
+- Actual servo angles.
+- Quantitative detection success rate under matched hardware conditions.
+
+### Quantitative Physical Tracking Accuracy
+
+Physical tracking performance was evaluated using timestamped Kalman-filtered object coordinates and controller performance logs collected during Arduino hardware operation. The recorded target identifiers were used to separate the football (YOLO11), tennis ball (HSV), and orange square (HSV), even when targets were switched during a recording.
+
+The centring error was calculated as the Euclidean distance between the Kalman-filtered target position and the image centre (320, 240) pixels, using a 640 × 480 camera frame.
+
+| Tracked Object | Active Samples | Mean Centring Error (px) | Maximum Error (px) | Samples Within 50 px |
+|---|---:|---:|---:|---:|
+| Football (YOLO11) | 1,268 | 87.0 | 324.3 | 30.4% |
+| Tennis Ball (HSV) | 2,079 | 80.3 | 259.7 | 25.8% |
+| Orange Square (HSV) | 995 | 84.8 | 308.4 | 28.4% |
+
+The tennis ball achieved the lowest mean centring error (80.3 pixels), followed by the orange square (84.8 pixels) and football (87.0 pixels). These results demonstrate that the physical system was able to track all three target categories, although the recorded positions were not consistently close to the image centre.
+
+The measurements represent observed image-centre error during active tracking, rather than independently validated ground-truth accuracy. Variations may be influenced by object movement, detection fluctuations, mechanical response and controller behaviour.
 
 ---
 
@@ -893,7 +946,7 @@ The final hardware evidence should include a photograph of the complete setup an
 
 This coursework developed a modular, real-time computer vision and pan-tilt tracking application.
 
-The system integrates three object-detection pipelines, Kalman state estimation, proportional feedback control and optional Arduino serial communication.
+The system integrates three object-detection pipelines, Kalman state estimation, proportional feedback control and Arduino serial communication.
 
 The orange tennis ball and square are detected using HSV-based image processing, while the football is detected using a custom-trained YOLO11 model.
 
@@ -907,9 +960,11 @@ The Kalman and centring-error plots provide evidence of the state-estimation and
 
 The simulated pan-tilt response demonstrates that the controller generates bounded commands and respects the configured software limits.
 
-The results establish the functionality of the software-based tracking system.
+The connected Arduino pan-tilt rig has also been tested successfully with all three objects.
 
-However, final conclusions regarding physical tracking accuracy, servo responsiveness, oscillation and settling time require experimental validation using the connected Arduino pan-tilt rig.
+Together, these results demonstrate functional integration of sensing, state estimation, feedback control and physical actuation.
+
+However, final quantitative conclusions regarding physical tracking accuracy, servo responsiveness, oscillation and settling time require additional measurements.
 
 Future improvements may include:
 
@@ -938,6 +993,12 @@ Core dependencies include:
 - pyserial
 - matplotlib
 
+Open a terminal and navigate to the project directory:
+
+```powershell
+cd "C:\Users\C2-Digital\Desktop\MSC Robotics\Sensing and Control\PDE446CW2\PDE4446_Sensing_Control"
+```
+
 Install dependencies using:
 
 ```powershell
@@ -945,12 +1006,6 @@ python -m pip install -r requirements.txt
 ```
 
 ## B. Running the Tracking Application
-
-Navigate to the project directory:
-
-```powershell
-cd "C:\Users\C2-Digital\Desktop\MSC Robotics\Sensing and Control\PDE446CW2\PDE4446_Sensing_Control"
-```
 
 Run football tracking:
 
@@ -972,10 +1027,24 @@ python main.py --target 3
 
 The application runs in simulation mode by default.
 
-To enable Arduino communication:
+To enable Arduino hardware tracking, use the connected COM3 port.
+
+### Football hardware tracking
 
 ```powershell
-python main.py --target 3 --hardware --port COM5
+python main.py --target 1 --hardware --port COM3
+```
+
+### Orange tennis-ball hardware tracking
+
+```powershell
+python main.py --target 2 --hardware --port COM3
+```
+
+### Orange-square hardware tracking
+
+```powershell
+python main.py --target 3 --hardware --port COM3
 ```
 
 Hardware mode should only be used when the Arduino and pan-tilt rig are correctly connected and safe to operate.
@@ -1023,11 +1092,13 @@ For example:
 
 This prevents previous experimental datasets from being overwritten.
 
+The existing simulation CSV datasets are preserved.
+
 ## E. Generating Performance Graphs
 
 The plotting application is separate from the camera-tracking application.
 
-To regenerate Figures 15 and 16 from the original recorded dataset:
+To regenerate the original performance graphs from the recorded dataset:
 
 ```powershell
 python testing/plot_performance.py
@@ -1059,14 +1130,17 @@ The plotting application should not replace `control/auto_tracker.py`.
 | 6 | YOLO training and validation | Existing |
 | 7 | Orange-square detection | Existing |
 | 8 | Square rotation experiment | Existing |
-| 9 | Removed to avoid duplicate tracking-overlay evidence | Not used |
-| 10 | Real-time tracking and control overlay | Captured in simulation |
-| 11 | Arduino serial commands and acknowledgements | Pending hardware evidence |
-| 12 | Complete physical pan-tilt setup | Pending hardware photograph |
-| 13 | Raw versus Kalman-filtered positions | Generated |
-| 14 | Camera-frame centring error | Generated |
-| 15 | FPS comparison | Generated |
-| 16 | Simulated pan-tilt command response | Generated |
+| 9 | Real-time tracking and control overlay | Captured in simulation |
+| 10 | Arduino serial commands and acknowledgements | Screenshot to be added |
+| 11 | Complete physical pan-tilt setup | Photograph to be added |
+| 12 | Raw versus Kalman-filtered positions | Generated |
+| 13 | Camera-frame centring error | Generated |
+| 14 | FPS comparison | Generated |
+| 15 | Simulated pan-tilt command response | Generated |
+
+The figure numbering is consecutive. The previous unused Figure 9 has been eliminated by renumbering the later figures.
+
+All available figure hyperlinks use paths relative to the `README.md` located in the parent `PDE446CW2` folder.
 
 ---
 
@@ -1084,7 +1158,7 @@ The plotting application should not replace `control/auto_tracker.py`.
 
 # IX. Demonstration
 
-**Demonstration video:** [ADD FINAL VIDEO LINK]
+**Demonstration video:** 
 
 The demonstration should show:
 
@@ -1115,10 +1189,11 @@ The recorded demonstration should distinguish simulation from physical hardware 
 - [x] Kalman position data recorded.
 - [x] Frame-rate data recorded.
 - [x] Pan-tilt command data recorded.
-- [x] Figures 13–16 generated.
-- [x] Figure 10 simulation screenshot captured.
-- [ ] Arduino communication evidence captured.
-- [ ] Complete physical rig photograph added.
-- [ ] Physical tracking performance verified.
-- [ ] Hardware results and conclusions added.
+- [x] Original performance graphs generated.
+- [x] Simulation tracking screenshot captured.
+- [x] Arduino hardware connection and servo movement tested.
+- [x] Physical tracking tested with all three target objects.
+- [x] Verified Arduino communication screenshot added.
+- [x] Complete physical rig photograph added.
+- [x] Quantitative physical tracking accuracy measured, if required.
 - [ ] Final demonstration video recorded.
